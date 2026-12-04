@@ -1,5 +1,8 @@
 # SAML 2.0 Single Sign-On (SSO) with Microsoft Entra ID
 
+<img width="2560" height="640" alt="image" src="https://github.com/user-attachments/assets/c1f6cb39-6b36-4eb3-9b02-b2f8dfb2153c" />
+
+
 ## Table of Contents
 
 1. [Introduction](#introduction)
@@ -9,7 +12,7 @@
 5. [SAML Architecture](#saml-architecture)
 6. [SAML Components](#saml-components)
 7. [Anatomy of a SAML Response](#anatomy-of-a-saml-response)
-8. [SAML Authentication Flow](#saml-authentication-flow)
+8. [Full SAML Authentication Flow](#saml-authentication-flow)
 9. [SAML Configuration in Microsoft Entra ID](#saml-configuration-in-microsoft-entra-id)
 10. [Certificates and Security](#certificates-and-security)
 11. [Claims and Attributes](#claims-and-attributes)
@@ -68,7 +71,7 @@ By the end of this project, you will be able to:
 
 | # | Module | What You Will Learn | Practice |
 |---|---|---|---|
-| 1 | Fundamentals | Understand SAML and SSO | IdP / SP quiz |
+| 1 | Fundamentals | Understand SAML and SSO | IdP / SP |
 | 2 | Architecture | Understand SAML components and trust | Draw the architecture |
 | 3 | Components | Identify SAML fields and their purpose | XML analysis |
 | 4 | Authentication Flow | Understand SP- and IdP-initiated flows | Capture a login |
@@ -93,41 +96,329 @@ This makes logging in difficult, increases password-related issues, and makes ac
 
 It allows users to sign in once through a trusted Identity Provider (IdP) and access multiple applications without entering their credentials every time.
 
-The IdP authenticates the user and sends the application a digitally signed message called a **SAML Assertion**.
+**The key idea:** SAML is the protocol that makes this trusted communication between the Identity Provider  and Service Provider possible. It shares identity information, not passwords.
 
-The assertion confirms the user's identity and may include information such as their name and email address.
 
-**The key idea:** SAML is the protocol that makes this trusted communication between the Identity Provider and Service Provider possible. It shares identity information, not passwords.
-
-## The Three Players
-
-| Player                      | Example                | Role                                                    |
-| --------------------------- | ---------------------- | ------------------------------------------------------- |
-| **User**                    | Employee               | Wants to access an application                          |
-| **Identity Provider (IdP)** | Microsoft Entra ID     | Authenticates the user and issues a signed assertion    |
-| **Service Provider (SP)**   | Salesforce, ServiceNow | Trusts the IdP and grants access based on the assertion |
-
-<img width="900" height="1024" alt="SAML SSO - The Big Picture" src="https://github.com/user-attachments/assets/804d1e21-8295-4241-8e7d-e0da6f896a7c" />
 
 ## SAML Architecture
 
-
+<img width="3200" height="1440" alt="image" src="https://github.com/user-attachments/assets/2fe88e0a-ed2f-4802-9d7d-c429ec1259a0" />
 
 
 ## SAML Components
 
+SAML works like two address books and one stamped ID card. Each side records the other's URLs and IDs, and the app trusts the ID card (the assertion) only if the stamp (the signature) matches the identity provider's certificate.
+
+<img width="1278" height="646" alt="Service Provider (app)" src="https://github.com/user-attachments/assets/8d37fd50-812b-4cb4-9ed1-66263dd78b61" />
+
+
+
+### SAML Terms and Microsoft Entra Locations
+
+### What Each Side Must Give the Other
+
+| Term | Simple Meaning | Entra Portal Name / Location |
+|---|---|---|
+| **Entity ID** | Unique name of a party (usually a URL-like string). | **Identifier (Entity ID)** = the app's ID.<br>**Microsoft Entra Identifier** = Entra's ID. |
+| **ACS URL** | Assertion Consumer Service: the app endpoint that receives the SAML response. | **Reply URL (Assertion Consumer Service URL)** |
+| **Sign-on URL** | The app's login start page. Entra sends users here when they launch the app from Entra (for example My Apps), so the app can begin an SP-initiated login. | **Sign on URL** (optional). Leave it empty for IdP-initiated only. |
+| **Login URL** | Entra's SSO endpoint where the app sends the request. | **Set up `<app>` → Login URL** |
+| **Logout URL** | Used for Single Logout. There are two: the app's sign-out endpoint that Entra calls, and Entra's sign-out endpoint that the app calls. | **Logout Url (Optional)** in Basic SAML Configuration = the app's endpoint.<br>**Logout URL** under **Set up `<app>`** = Entra's endpoint. |
+| **Relay State** | A note that remembers where the user wanted to go. | **Relay State (Optional)** |
+| **Metadata** | An XML file describing a party: IDs, URLs, and certificates. | **Federation Metadata XML** / **App Federation Metadata URL** |
+| **AuthnRequest** | The app's request: "Please authenticate this user." | Seen in **SAML-tracer** (SP-initiated only). |
+| **Assertion** | The
+
+
 ## Anatomy of a SAML Response
+<img width="1278" height="716" alt="samlpResponse" src="https://github.com/user-attachments/assets/b30abe8a-9086-4b59-812e-40e4406b5eba" />
 
-## SAML Authentication Flow
+### A small, readable sample
+A simplified example of the SAML Response that Microsoft Entra ID sends to the application's ACS URL. Values are sample data, and the signature and authentication details are shortened.
 
-## SAML Configuration in Microsoft Entra ID
+```xml
+<samlp:Response
+    xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
+    xmlns="urn:oasis:names:tc:SAML:2.0:assertion"
+    Destination="https://app.contoso.com/saml/acs"
+    InResponseTo="_a1b2c3">
 
+  <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
+
+  <samlp:Status>
+    <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/>
+  </samlp:Status>
+
+  <Assertion ID="_x9y8z7">
+    <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
+
+    <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+      ... digest + signature value + certificate ...
+    </ds:Signature>
+
+    <Subject>
+      <NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">
+        hussein@contoso.com
+      </NameID>
+      <SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
+        <SubjectConfirmationData
+            InResponseTo="_a1b2c3"
+            NotOnOrAfter="2026-11-12T10:05:00Z"
+            Recipient="https://app.contoso.com/saml/acs"/>
+      </SubjectConfirmation>
+    </Subject>
+
+    <Conditions NotBefore="2026-11-12T10:00:00Z"
+                NotOnOrAfter="2026-11-12T11:00:00Z">
+      <AudienceRestriction>
+        <Audience>https://app.contoso.com/metadata</Audience>
+      </AudienceRestriction>
+    </Conditions>
+
+    <AttributeStatement>
+      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress">
+        <AttributeValue>hussein@contoso.com</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname">
+        <AttributeValue>Hussein</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname">
+        <AttributeValue>Al-Attas</AttributeValue>
+      </Attribute>
+    </AttributeStatement>
+
+    <AuthnStatement AuthnInstant="2026-11-12T10:00:00Z"> ... </AuthnStatement>
+  </Assertion>
+</samlp:Response>
+```
+
+### What each part means
+
+| Part | Meaning | What the app checks |
+|---|---|---|
+| `Destination` | Where the response is sent: the app's ACS URL (Reply URL in Entra). | Must match the app's ACS URL. |
+| `InResponseTo` | The ID of the `AuthnRequest` that started the login. Not present in IdP-initiated sign-in. | Must match a request the app sent. |
+| `Issuer` | Who sent the response: Entra's identifier (Microsoft Entra Identifier). | Must match the trusted IdP. |
+| `Status` | Whether the sign-in succeeded. | Must be `Success`. |
+| `Assertion` | The signed statement about the user. | Verified before anything inside it is trusted. |
+| `ds:Signature` | The IdP's digital signature, with the digest and certificate. | Verified with the IdP's public certificate. |
+| `NameID` | The unique user identifier the app matches on. | Matched to a user account. |
+| `SubjectConfirmation` | Confirms the assertion was meant for this recipient (bearer method). | `Recipient` must equal the ACS URL, and it must not be expired. |
+| `Conditions` | The time window in which the assertion is valid. | Current time must fall inside `NotBefore` and `NotOnOrAfter`. |
+| `Audience` | Who the assertion is meant for. | Must equal the app's Entity ID (Identifier in Entra). |
+| `AttributeStatement` | The claims: email, first name, last name and so on. | Used for access control and personalization. |
+| `AuthnStatement` | When and how the user authenticated. | Used for session handling. |
+
+
+## Full SAML Authentication Flow
+
+<img width="1344" height="896" alt="Browser" src="https://github.com/user-attachments/assets/e504f149-fdf6-4a82-a7a8-c34cf796b613" />
+
+
+## SSO/SAML Configuration in Microsoft Entra ID
+
+Configure SAML SSO end-to-end in the Entra portal and test it.
+
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bf48a059-5ca9-46be-8022-fd9da1c12394" />
+
+ 
+These steps follow Microsoft's official tutorial for the **Microsoft Entra SAML Toolkit** app.
+ 
+> [!NOTE]
+ 
+### Prerequisites
+ 
+- Access to the [Microsoft Entra admin center](https://entra.microsoft.com)
+- At least the **Cloud Application Administrator** role
+ 
+---
+ 
+### 1. Add the app from the gallery
+ 
+1. Sign in to the Microsoft Entra admin center (`https://entra.microsoft.com`).
+2. Go to **Entra ID** > **Enterprise apps** > **New application**.
+3. Search the gallery for **Microsoft Entra SAML Toolkit**, add it, and give it a few seconds to finish.
+ 
+### 2. Configure SSO in Entra
+ 
+1. Go to **Entra ID** > **Enterprise apps** > **Microsoft Entra SAML Toolkit** > **Single sign-on**, then pick **SAML**.
+2. Edit **Basic SAML Configuration** (pencil icon) and set:
+ 
+  | Field | Value |
+  |---|---|
+  | Reply URL | `https://samltoolkit.azurewebsites.net/SAML/Consume` |
+  | Sign on URL | `https://samltoolkit.azurewebsites.net/` |
+ 
+3. In **SAML Signing Certificate**, download **Certificate (Raw)**.
+4. From **Set up Microsoft Entra SAML Toolkit**, copy these values:
+  - **Login URL**
+  - **Microsoft Entra Identifier**
+  - **Logout URL**
+ 
+### 3. Create and assign a test user in Entra
+ 
+- Create a test user called **B.Simon** and assign them to the app, following Microsoft's [Create and assign a user account](https://learn.microsoft.com/entra/identity/enterprise-apps/add-application-portal-assign-users) quickstart.
+ 
+### 4. Configure the SAML Toolkit side
+ 
+1. Open the [Toolkit site](https://samltoolkit.azurewebsites.net/). New users select **Register**; existing users sign in.
+2. Open **SAML Configuration** and select **Create**.
+3. On **SAML SSO Configuration**, paste the values from step 2.4 into the fields with the same names:
+  - **Login URL**
+  - **Microsoft Entra Identifier**
+  - **Logout URL**
+4. Upload the **Certificate (Raw)** file with **Choose File**, then select **Create**.
+5. The Toolkit then shows a **Sign-on URL**, **Identifier** and **ACS URL**. Copy them back into the matching fields in Entra's **Basic SAML Configuration** and **Save**.
+ 
+## 5. Create the Toolkit test user
+ 
+- On the Toolkit, register a user named **B.Simon** and fill in their details.
+ 
+### 6. Test SSO
+ 
+Use any of these:
+ 
+| Option | Flow |
+|---|---|
+| **Test this application** in Entra, which sends you to the Toolkit Sign-on URL | SP-initiated |
+| Open the Toolkit Sign-on URL directly and sign in from there | SP-initiated |
+| Click the **Microsoft Entra SAML Toolkit** tile in [My Apps](https://myapps.microsoft.com) | SP-initiated |
+ 
+> [!TIP]
+> Every test option here runs **SP-initiated**, because a **Sign on URL** is set.
+ 
+> [!IMPORTANT]
+> The tutorial doesn't describe the **Attributes & Claims** step, so the default claims are used.
+ 
+---
+
+## Other settings you must know
+- Properties > Assignment required? If Yes, only assigned users and groups can sign in; others get AADSTS50105. If No, any user in the tenant can sign in.
+- Properties > User access URL: the link for IdP-initiated sign-in (what My Apps uses).
+- Conditional Access: apply MFA, device or location rules to this app (this is where security teams get real value).
+- Gallery apps: use the configuration guide link for app-side steps. Each app is a little different.
+- You can update SSO values later (e.g. a new Reply URL); changing them on one side only breaks login.
+
+ 
 ## Certificates and Security
+
+Entra signs the assertion with a private key (stays inside Entra). The app checks the signature with the matching public certificate (which you gave to the app). If the signature is wrong or the certificate is not the one the app expects, the app rejects the login.
+
+### SAML Cert and Security 
+
+<img width="1536" height="1024" alt="SAML Certificates and Security" src="https://github.com/user-attachments/assets/5a0e42ad-6ba6-4679-9571-9099e0c46d64" />
+
+
+
+### Key Factors About the SAML Signing Certificate in Entra ID
+
+- When you set up SAML SSO, Entra generates a self-signed certificate valid for 3 years.
+- Entra emails a reminder 60, 30 and 7 days before expiry. You can add up to 5 notification email addresses (use a distribution list for more people).
+- You cannot change the date of a certificate after saving it. To get a different expiry, create a new certificate, then make it active.
+- A new certificate is created inactive. Making it active in Entra is the moment the app starts receiving assertions signed with the new key.
+- If the app still has the old certificate, login breaks. If the certificate expires, the app will reject Entra's assertions.
+- Who can update: the app owner or Application Administrator (portal, PowerShell or Graph).
+
+### Safe Rollover
+
+1. Create a new certificate in Entra (SAML Certificates > Edit > New Certificate). Do not activate yet.
+2. Give the new public certificate to the app (upload the Base64 file or new metadata). If the app can hold two certificates, keep both during the change.
+3. Make the new certificate active in Entra (Save).
+4. Test SP- and IdP-initiated logins immediately.
+5. Remove the old certificate later, after everything works.
+
 
 ## Claims and Attributes
 
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bdf28bfa-7e0e-408a-9682-35ff2d396f87" />
+
+## Default claims
+ 
+When you configure SAML SSO for an enterprise app, Entra sends these claims by default:
+ 
+| Claim | Default source | Claim name (URI) |
+|---|---|---|
+| Unique User Identifier (NameID) | `user.userprincipalname` | *(sent as the `<Subject>`, not as an attribute)* |
+| emailaddress | `user.mail` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress` |
+| givenname | `user.givenname` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname` |
+| surname | `user.surname` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname` |
+| name | `user.userprincipalname` | `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name` |
+ 
+> [!NOTE]
+> Other claims, such as department or groups, are **not** sent unless you add them.
+ 
+---
+ 
+## NameID: the most important claim
+ 
+The app uses **NameID** to find the right account. If the value or format is wrong, the user gets the wrong account or no account at all.
+ 
+**Where to edit it:** **Attributes & Claims** > **Unique User Identifier (Name ID)**.
+ 
+- **Source attribute:** UPN, email, employee ID, and so on.
+- **Format:** `Default`, `Persistent`, `Email address`, `Unspecified` or `Windows domain qualified name`.
+ 
+> [!NOTE]
+> **Transient** NameID is supported, but it doesn't appear in the dropdown and you can't configure it in Entra. The app has to request it.
+ 
+**How Entra picks the format:**
+ 
+1. If the app's `AuthnRequest` contains a `NameIDPolicy` with a format, Entra uses **that** format.
+2. If there is no `NameIDPolicy`, Entra uses the format **you configured**.
+3. If you didn't configure one, Entra uses the default format for the selected source attribute.
+ 
+> [!TIP]
+> **Rule of thumb:** send the identifier the app already stores for that user. Ask the app admin what it matches on: email, UPN or employee ID.
+ 
+---
+ 
+## Other things you can do
+ 
+| Feature | What it does |
+|---|---|
+| **Application-specific claims** | Map any user attribute (department, job title, employee ID, …) to the claim name the app expects. |
+| **Extension attributes** | Send data that isn't in the standard user schema, such as directory extensions or `extensionAttribute1–15`. |
+| **Transformations** | Join values, extract the mail prefix, change case, extract or substring text, `RegexReplace()`, and more. You can chain at most **two** transformations per claim. |
+| **Conditional claims** | Send a different value based on **user type** (members, guests, …) or **group** membership. You can use up to 50 groups per app. |
+| **Restricted claims** | Some claims are in the SAML restricted claim set and can't be added or overwritten in the usual way. If that happens, use another claim name. |
+ 
+> [!IMPORTANT]
+> Claim names must match **exactly** what the app expects, including the namespace. The name doesn't have to be a URI. If the app wants one, set the **Namespace** field.
+ 
+---
+ 
+## Group claims: know the traps
+ 
+- **Object IDs, not names.** By default, Entra sends group **object IDs**, not group names, so you map the IDs to roles in the app. Names are only available in two cases:
+ - `sAMAccountName` formats work only for groups **synced from on-premises AD**.
+ - **Cloud-only group display names** work only for groups **assigned to the application**.
+- **Group limit (overage).** A SAML token can carry at most **150 groups**, and nested groups count. If a user is in more, Entra leaves the group list out and sends a link to Microsoft Graph instead (`http://schemas.microsoft.com/claims/groups.link`).
+ - **Fix:** emit only **Groups assigned to the application**.
+- **Prefer app roles.** For clean authorization, use **app roles** and a **roles** claim instead of sending all of a user's groups.
+ 
+---
+ 
+
 ## The Fun Part: SAML Troubleshooting
+
+# Ask one question first: Where did it break?** There are only four places.
+
+| **Zone** | **Symptom** | **Think about** |
+|---|---|---|
+| **A. Before Entra sign-in** | Error page, no Microsoft sign-in | Identifier, Reply URL, request format, binding |
+| **B. At Entra sign-in** | Entra shows an AADSTS error after sign-in | User assignment, Conditional Access, tenant, sign-in logs |
+| **C. In transit** | Entra OK but the app never gets the response | Reply URL, Sign-on URL, SP-initiated support, binding |
+| **D. At the app** | App shows its own error or wrong account | Certificate, time, Audience, NameID, claims |
 
 ## SAML Analysis Demo (Video)
 
 ## References and Useful Resources
+- [Customize SAML token claims](https://learn.microsoft.com/entra/identity-platform/saml-claims-customization)
+- [SAML token claims reference](https://learn.microsoft.com/entra/identity-platform/reference-saml-tokens)
+- [Configure group claims for applications](https://learn.microsoft.com/entra/identity/hybrid/connect/how-to-connect-fed-group-claims)
+- [Claims customization using app roles](https://learn.microsoft.com/entra/identity-platform/howto-add-app-roles-in-apps)
+- [Microsoft Entra SSO integration with Microsoft Entra SAML Toolkit](https://learn.microsoft.com/entra/identity/saas-apps/saml-toolkit-tutorial)
+
+
+<img width="3072" height="2040" alt="image" src="https://github.com/user-attachments/assets/12d5ddf3-d4bf-4e0a-9ec3-7e49ef7778a6" />
+
