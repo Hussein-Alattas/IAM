@@ -410,7 +410,38 @@ The app uses **NameID** to find the right account. If the value or format is wro
 | **C. In transit** | Entra OK but the app never gets the response | Reply URL, Sign-on URL, SP-initiated support, binding |
 | **D. At the app** | App shows its own error or wrong account | Certificate, time, Audience, NameID, claims |
 
+
+
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/0b93451a-f11b-4ed3-97d2-182d66aae4d4" />
+
+
+### Toolbox
+
+
+| **Tool** | **Use it for** |
+|---|---|
+| **Test this application (Single sign-on page)** | Quick test. If it fails, paste the error in Resolving Errors and click Get resolution guidance. |
+| **SAML-tracer (browser extension)** | See the real SAMLRequest and SAMLResponse; check NameID, Audience, times, claims. |
+| **Entra sign-in logs** | Find the failed attempt by user and app. Read the error code and failure reason. |
+| **Your decode script (Module 4)** | Read a captured SAML message offline. |
+| **Vendor/app logs** | The app often says exactly which validation failed. |
+
+### The 8-Question Checklist (Use in This Order)
+
+1. Is the Identifier (Entity ID) exactly the same on both sides?
+2. Is the Reply URL exactly the app's ACS URL (https, path, case)?
+3. Is the user assigned (directly or via group)?
+4. Does the app use the current certificate, and is it unexpired?
+5. Are the clocks in sync?
+6. Is the NameID value and format what the app expects?
+7. Are the claim names right (and groups/roles arriving)?
+8. Is the binding / initiation type supported (SP vs IdP-initiated)?
+
 ## SAML Analysis Demo (Video)
+
+
+# I'll upload it here 
+
 
 ## References and Useful Resources
 - [Customize SAML token claims](https://learn.microsoft.com/entra/identity-platform/saml-claims-customization)
