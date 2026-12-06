@@ -467,7 +467,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 | **Test this application (Single sign-on page)** | Quick test. If it fails, paste the error in Resolving Errors and click Get resolution guidance. |
 | **SAML-tracer (browser extension)** | See the real SAMLRequest and SAMLResponse; check NameID, Audience, times, claims. |
 | **Entra sign-in logs** | Find the failed attempt by user and app. Read the error code and failure reason. |
-| **Your decode script (Module 4)** | Read a captured SAML message offline. |
+| **Your decode script ** | Read a captured SAML message offline. |
 | **Vendor/app logs** | The app often says exactly which validation failed. |
 
 ### The 8-Question Checklist (Use in This Order)
