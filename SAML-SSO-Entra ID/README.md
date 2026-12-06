@@ -430,17 +430,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 > **Rule of thumb:** send the identifier the app already stores for that user. Ask the app admin what it matches on: email, UPN or employee ID.
  
 ---
- 
-## Other things you can do
- 
-| Feature | What it does |
-|---|---|
-| **Application-specific claims** | Map any user attribute (department, job title, employee ID, …) to the claim name the app expects. |
-| **Extension attributes** | Send data that isn't in the standard user schema, such as directory extensions or `extensionAttribute1–15`. |
-| **Transformations** | Join values, extract the mail prefix, change case, extract or substring text, `RegexReplace()`, and more. You can chain at most **two** transformations per claim. |
-| **Conditional claims** | Send a different value based on **user type** (members, guests, …) or **group** membership. You can use up to 50 groups per app. |
-| **Restricted claims** | Some claims are in the SAML restricted claim set and can't be added or overwritten in the usual way. If that happens, use another claim name. |
- 
+
 > [!IMPORTANT]
 > Claim names must match **exactly** what the app expects, including the namespace. The name doesn't have to be a URI. If the app wants one, set the **Namespace** field.
  
