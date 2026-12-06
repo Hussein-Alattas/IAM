@@ -215,75 +215,101 @@ A simplified example of the SAML Response that Microsoft Entra ID sends to the a
 <img width="1344" height="896" alt="Browser" src="https://github.com/user-attachments/assets/e504f149-fdf6-4a82-a7a8-c34cf796b613" />
 
 
-## SSO/SAML Configuration in Microsoft Entra ID
+## SAML SSO Setup: SAML Toolkit + Microsoft Entra ID
 
-Configure SAML SSO end-to-end in the Entra portal and test it.
-
-<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bf48a059-5ca9-46be-8022-fd9da1c12394" />
-
+A simple step-by-step guide to configuring SAML single sign-on between Microsoft Entra ID and the SAML Toolkit app.
  
-These steps follow Microsoft's official tutorial for the **Microsoft Entra SAML Toolkit** app.
+## Links
  
-> [!NOTE]
+- SAML Toolkit app: https://samltoolkit.azurewebsites.net/
+- Microsoft tutorial: https://learn.microsoft.com/en-us/entra/identity/saas-apps/saml-toolkit-tutorial
  
-### Prerequisites
+## Prerequisites
  
-- Access to the [Microsoft Entra admin center](https://entra.microsoft.com)
-- At least the **Cloud Application Administrator** role
+- A Microsoft Entra ID tenant
+- An account with at least the **Cloud Application Administrator** role
+- A test user in Entra ID
  
 ---
  
-### 1. Add the app from the gallery
+## Part A: Add the SAML Toolkit app in Microsoft Entra ID
  
-1. Sign in to the Microsoft Entra admin center (`https://entra.microsoft.com`).
-2. Go to **Entra ID** > **Enterprise apps** > **New application**.
-3. Search the gallery for **Microsoft Entra SAML Toolkit**, add it, and give it a few seconds to finish.
+### Step 1: Open Enterprise applications
  
-### 2. Configure SSO in Entra
+1. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com) as at least a **Cloud Application Administrator**.
+2. Go to **Entra ID**, then **Enterprise apps**.
  
-1. Go to **Entra ID** > **Enterprise apps** > **Microsoft Entra SAML Toolkit** > **Single sign-on**, then pick **SAML**.
-2. Edit **Basic SAML Configuration** (pencil icon) and set:
+### Step 2: Add the app from the gallery
  
-  | Field | Value |
-  |---|---|
-  | Reply URL | `https://samltoolkit.azurewebsites.net/SAML/Consume` |
-  | Sign on URL | `https://samltoolkit.azurewebsites.net/` |
+1. Click **New application**.
+2. In the search box, type **SAML Toolkit**.
+3. Select **SAML Toolkit for Microsoft Entra ID** from the results.
+4. Give it a name if you want, then click **Create**.
  
-3. In **SAML Signing Certificate**, download **Certificate (Raw)**.
-4. From **Set up Microsoft Entra SAML Toolkit**, copy these values:
-  - **Login URL**
-  - **Microsoft Entra Identifier**
-  - **Logout URL**
+### Step 3: Assign your user
  
-### 3. Create and assign a test user in Entra
+1. Open the new app, then go to **Users and groups**.
+2. Click **Add user/group**, select your test user, then click **Assign**.
  
-- Create a test user called **B.Simon** and assign them to the app, following Microsoft's [Create and assign a user account](https://learn.microsoft.com/entra/identity/enterprise-apps/add-application-portal-assign-users) quickstart.
+### Step 4: Open the SAML settings
  
-### 4. Configure the SAML Toolkit side
+1. In the app, go to **Single sign-on**.
+2. Select **SAML** as the method.
+3. Keep this page open. You will copy values from it in Part B.
  
-1. Open the [Toolkit site](https://samltoolkit.azurewebsites.net/). New users select **Register**; existing users sign in.
-2. Open **SAML Configuration** and select **Create**.
-3. On **SAML SSO Configuration**, paste the values from step 2.4 into the fields with the same names:
-  - **Login URL**
-  - **Microsoft Entra Identifier**
-  - **Logout URL**
-4. Upload the **Certificate (Raw)** file with **Choose File**, then select **Create**.
-5. The Toolkit then shows a **Sign-on URL**, **Identifier** and **ACS URL**. Copy them back into the matching fields in Entra's **Basic SAML Configuration** and **Save**.
+---
  
-## 5. Create the Toolkit test user
+## Part B: Configure the SAML Toolkit website
  
-- On the Toolkit, register a user named **B.Simon** and fill in their details.
+### Step 5: Create a user in the SAML Toolkit website
  
-### 6. Test SSO
+1. Go to https://samltoolkit.azurewebsites.net/
+2. Register a new account.
+3. Use the **same email/UPN as your Entra ID user** (it must match exactly).
  
-Use any of these:
+### Step 6: Create a SAML configuration in the SAML Toolkit
  
-| Option | Flow |
+In the toolkit, click **Create** to add a new SAML configuration. Paste in these **4 values from Entra ID**:
+ 
+| Field in SAML Toolkit | Where it comes from in Entra ID |
 |---|---|
-| **Test this application** in Entra, which sends you to the Toolkit Sign-on URL | SP-initiated |
-| Open the Toolkit Sign-on URL directly and sign in from there | SP-initiated |
-| Click the **Microsoft Entra SAML Toolkit** tile in [My Apps](https://myapps.microsoft.com) | SP-initiated |
+| **Login URL** | Entra ID app, Set up section |
+| **Microsoft Entra Identifier** | Entra ID app, Set up section |
+| **Logout URL** | Entra ID app, Set up section |
+| **Certificate (Base64 / RAW)** | Entra ID app, SAML Signing Certificate, download **Certificate (Base64)** |
  
+### Step 7: Copy the 3 values the toolkit gives back
+ 
+After saving, the toolkit generates values specific to your configuration:
+ 
+1. **SP-Initiated Login URL** (Sign-on URL)
+2. **ACS URL** (Reply URL / Assertion Consumer Service)
+3. **Entity ID** (Identifier)
+ 
+---
+ 
+## Part C: Finish the configuration in Entra ID
+ 
+### Step 8: Paste the toolkit values into the Entra ID app
+ 
+Back in **Single sign-on**, then **SAML**, then **Basic SAML Configuration**, click **Edit** and enter:
+ 
+| Toolkit value | Entra ID field |
+|---|---|
+| **Entity ID** | Identifier (Entity ID) |
+| **ACS URL** | Reply URL (Assertion Consumer Service URL) |
+| **SP-Initiated Login URL** | Sign-on URL |
+ 
+Click **Save**.
+ 
+### Step 9: Test
+ 
+1. Click **Test** under Single sign-on, or use the SP-initiated login URL.
+2. Sign in with your Entra ID account. You should land in the SAML Toolkit app logged in.
+
+
+
+
 > [!TIP]
 > Every test option here runs **SP-initiated**, because a **Sign on URL** is set.
  
@@ -401,7 +427,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 ## The Fun Part: SAML Troubleshooting
 
-# Ask one question first: Where did it break?** There are only four places.
+### Ask one question first: Where did it break?** There are only four places.
 
 | **Zone** | **Symptom** | **Think about** |
 |---|---|---|
@@ -453,3 +479,4 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 <img width="3072" height="2040" alt="image" src="https://github.com/user-attachments/assets/12d5ddf3-d4bf-4e0a-9ec3-7e49ef7778a6" />
 
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bf48a059-5ca9-46be-8022-fd9da1c12394" />
