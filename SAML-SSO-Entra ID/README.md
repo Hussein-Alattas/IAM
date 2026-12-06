@@ -107,7 +107,6 @@ SAML works like two address books and one stamped ID card. Each side records the
 
 
 ## SAML Request & Response 
-<img width="1278" height="716" alt="samlpResponse" src="https://github.com/user-attachments/assets/b30abe8a-9086-4b59-812e-40e4406b5eba" />
 
 
 ### SAML Request 
@@ -450,7 +449,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 ## The Fun Part: SAML Troubleshooting
 
-# Ask one question first: Where did it break?** There are only four places.
+### Ask one question first: Where did it break?** There are only four places.
 
 | **Zone** | **Symptom** | **Think about** |
 |---|---|---|
@@ -461,11 +460,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 
 
-<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/0b93451a-f11b-4ed3-97d2-182d66aae4d4" />
-
-
 ### Toolbox
-
 
 | **Tool** | **Use it for** |
 |---|---|
@@ -489,7 +484,6 @@ The app uses **NameID** to find the right account. If the value or format is wro
 ## SAML Analysis Demo (Video)
 
 
-# I'll upload it here 
 
 
 ## References and Useful Resources
@@ -500,5 +494,16 @@ The app uses **NameID** to find the right account. If the value or format is wro
 - [Microsoft Entra SSO integration with Microsoft Entra SAML Toolkit](https://learn.microsoft.com/entra/identity/saas-apps/saml-toolkit-tutorial)
 
 
+
+--- 
+
+
 <img width="3072" height="2040" alt="image" src="https://github.com/user-attachments/assets/12d5ddf3-d4bf-4e0a-9ec3-7e49ef7778a6" />
+
+
+<img width="1278" height="716" alt="samlpResponse" src="https://github.com/user-attachments/assets/b30abe8a-9086-4b59-812e-40e4406b5eba" />
+
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/0b93451a-f11b-4ed3-97d2-182d66aae4d4" />
+
+
 
