@@ -34,18 +34,6 @@ A major part of this project focuses on practical troubleshooting: capturing and
 
 This project combines hands-on configuration with practical IAM concepts that are commonly used to manage authentication and access to enterprise applications.
 
-## Technologies Used
-
-- **Microsoft Entra ID** – SAML IdP
-- **SAML 2.0** – SSO protocol
-- **Enterprise Applications** – SSO setup
-- **SAML Toolkit** – Test SP
-- **SAML-tracer** – Capture messages
-- **SAML Decoder** – Decode messages
-- **XML** – Message format
-- **OpenSSL** – Certificate inspection
-- **Sign-in Logs** – Troubleshooting
-- **Graph PowerShell** – App settings
 
 ## How the Project Works
 
@@ -67,18 +55,6 @@ By the end of this project, you will be able to:
 - **Browser Extension:** SAML-tracer to capture SAML messages.
 - **Optional Tools:** Python 3 and OpenSSL for decoding and certificate exercises.
 
-### Project Modules
-
-| # | Module | What You Will Learn | Practice |
-|---|---|---|---|
-| 1 | Fundamentals | Understand SAML and SSO | IdP / SP |
-| 2 | Architecture | Understand SAML components and trust | Draw the architecture |
-| 3 | Components | Identify SAML fields and their purpose | XML analysis |
-| 4 | Authentication Flow | Understand SP- and IdP-initiated flows | Capture a login |
-| 5 | Entra ID Configuration | Configure and test a SAML application | SAML Toolkit lab |
-| 6 | Certificates & Security | Safely rotate signing certificates | Certificate lab |
-| 7 | Claims & Attributes | Configure NameID, claims and groups | Claims lab |
-| 8 | Troubleshooting | Diagnose common SAML errors | Break and fix lab |
 
 ## SAML Fundamentals
 
