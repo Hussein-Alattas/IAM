@@ -504,39 +504,98 @@ The app uses **NameID** to find the right account. If the value or format is wro
 ---
  
 
-## The Fun Part: SAML Troubleshooting
+## Troubleshooting SAML Request, Response, and SSO
 
-### Ask one question first: Where did it break?** There are only four places.
-
-| **Zone** | **Symptom** | **Think about** |
+## 1. Ask one question first: where did it break?
+ 
+There are only four places.
+ 
+| Zone | Symptom | Think about |
 |---|---|---|
 | **A. Before Entra sign-in** | Error page, no Microsoft sign-in | Identifier, Reply URL, request format, binding |
 | **B. At Entra sign-in** | Entra shows an AADSTS error after sign-in | User assignment, Conditional Access, tenant, sign-in logs |
 | **C. In transit** | Entra OK but the app never gets the response | Reply URL, Sign-on URL, SP-initiated support, binding |
 | **D. At the app** | App shows its own error or wrong account | Certificate, time, Audience, NameID, claims |
-
-
-
-### Toolbox
-
-| **Tool** | **Use it for** |
+ 
+---
+ 
+## 2. Toolbox
+ 
+| Tool | Use it for |
 |---|---|
-| **Test this application (Single sign-on page)** | Quick test. If it fails, paste the error in Resolving Errors and click Get resolution guidance. |
-| **SAML-tracer (browser extension)** | See the real SAMLRequest and SAMLResponse; check NameID, Audience, times, claims. |
+| **Test this application** (Single sign-on page) | Quick test. If it fails, paste the error in *Resolving Errors* and click **Get resolution guidance**. |
+| **SAML-tracer** (browser extension) | See the real SAMLRequest and SAMLResponse. Check NameID, Audience, times, and claims. |
 | **Entra sign-in logs** | Find the failed attempt by user and app. Read the error code and failure reason. |
-| **Your decode script ** | Read a captured SAML message offline. |
-| **Vendor/app logs** | The app often says exactly which validation failed. |
-
-### The 8-Question Checklist (Use in This Order)
-
-1. Is the Identifier (Entity ID) exactly the same on both sides?
-2. Is the Reply URL exactly the app's ACS URL (https, path, case)?
-3. Is the user assigned (directly or via group)?
-4. Does the app use the current certificate, and is it unexpired?
-5. Are the clocks in sync?
-6. Is the NameID value and format what the app expects?
-7. Are the claim names right (and groups/roles arriving)?
-8. Is the binding / initiation type supported (SP vs IdP-initiated)?
+| **Your decode script** | Read a captured SAML message offline. |
+| **Vendor / app logs** | The app often says exactly which validation failed. |
+ 
+---
+ 
+## 3. The 8-question checklist (use in this order)
+ 
+1. Is the **Identifier (Entity ID)** exactly the same on both sides?
+2. Is the **Reply URL** exactly the app's ACS URL (https, path, case)?
+3. Is the **user assigned** (directly or via group)?
+4. Does the app use the **current certificate**, and is it unexpired?
+5. Are the **clocks** in sync?
+6. Is the **NameID** value and format what the app expects?
+7. Are the **claim names** right (and groups/roles arriving)?
+8. Is the **binding / initiation type** supported (SP-initiated vs IdP-initiated)?
+ 
+---
+ 
+## 4. Troubleshooting flow
+ 
+1. **Start SSO** (SP-initiated from the app, or IdP-initiated from My Apps) with SAML-tracer running.
+2. **Find the error.** Note the page error, the **AADSTS code**, and the Entra sign-in log entry.
+3. **Check the request** (AuthnRequest, SP-initiated only).
+4. **Check the response** (the assertion posted to the ACS URL).
+5. **Fix the mismatch**, then test again in a new private window.
+ 
+---
+ 
+## 5. Check the SAML request (AuthnRequest)
+ 
+| Check | Should be |
+|---|---|
+| **Issuer** | Same as **Identifier (Entity ID)** in Entra. |
+| **AssertionConsumerServiceURL** | Same as a **Reply URL** in Entra. |
+| **Destination** | Entra login URL for your tenant. |
+| **NameIDPolicy** | Format the app expects (or let Entra decide). |
+ 
+---
+ 
+## 6. Check the SAML response
+ 
+| Check | Should be |
+|---|---|
+| **Status** | `urn:oasis:names:tc:SAML:2.0:status:Success` |
+| **Issuer** | `https://sts.windows.net/{tenant-id}/` matching the app's trusted IdP setting. |
+| **Signature** | Signed, and the app has the **current public certificate**. |
+| **Audience** | Same as the app's Entity ID. |
+| **Recipient / Destination** | Same as the app's ACS URL. |
+| **NotBefore / NotOnOrAfter** | Current time is inside the window (watch for clock differences). |
+| **InResponseTo** | Matches the request ID (SP-initiated only). |
+| **NameID** | Present, and matches the user in the app. |
+| **Attributes** | All expected claims present (email, name, groups). |
+ 
+---
+ 
+## 7. Common errors and fixes
+ 
+| Error or symptom | Zone | Likely cause | Fix |
+|---|---|---|---|
+| **AADSTS50011** Reply URL does not match | A | ACS URL sent by the app is not in Entra. | Add the exact URL under **Reply URL**. |
+| **AADSTS700016** Application not found | A | Issuer sent by the app does not match the Entra Identifier. | Make both Entity IDs identical. |
+| **AADSTS75005** Request not valid SAML | A | Malformed AuthnRequest. | Fix the app's SAML configuration. |
+| **AADSTS75008** Unexpected destination | A | Request sent to the wrong Entra endpoint. | Use the correct Login URL for your tenant. |
+| **AADSTS50105** User not assigned | B | User or group not assigned to the app. | Add under **Users and groups**. |
+| **AADSTS75011** Authentication method mismatch | B | App requests a method the user did not use. | Adjust the app's requested authentication context. |
+| **Login loop** | C | Wrong ACS URL, cookies, or session problem. | Check the ACS URL and test in a private window. |
+| App says **invalid signature** | D | App has an old or wrong certificate. | Upload the current Base64 certificate or metadata. |
+| App says **assertion expired** | D | Clock difference or slow processing. | Sync server time (NTP). |
+| User logs in but **gets no access** | D | NameID or claim does not match the app user. | Fix the NameID or claim mapping. |
+| **Groups missing** or shown as IDs | D | Groups are sent as object IDs by default. | Use object IDs in the app, or change the group claim. |
 
 ## SAML Analysis Demo (Video)
 
