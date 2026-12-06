@@ -34,18 +34,6 @@ A major part of this project focuses on practical troubleshooting: capturing and
 
 This project combines hands-on configuration with practical IAM concepts that are commonly used to manage authentication and access to enterprise applications.
 
-## Technologies Used
-
-- **Microsoft Entra ID** – SAML IdP
-- **SAML 2.0** – SSO protocol
-- **Enterprise Applications** – SSO setup
-- **SAML Toolkit** – Test SP
-- **SAML-tracer** – Capture messages
-- **SAML Decoder** – Decode messages
-- **XML** – Message format
-- **OpenSSL** – Certificate inspection
-- **Sign-in Logs** – Troubleshooting
-- **Graph PowerShell** – App settings
 
 ## How the Project Works
 
