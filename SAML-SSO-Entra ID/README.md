@@ -91,19 +91,17 @@ SAML works like two address books and one stamped ID card. Each side records the
 
 ### SAML Terms and Microsoft Entra Locations
 
-### What Each Side Must Give the Other
-
-| Term | Simple Meaning | Entra Portal Name / Location |
+| Term | Meaning | Entra Location |
 |---|---|---|
-| **Entity ID** | Unique name of a party (usually a URL-like string). | **Identifier (Entity ID)** = the app's ID.<br>**Microsoft Entra Identifier** = Entra's ID. |
-| **ACS URL** | Assertion Consumer Service: the app endpoint that receives the SAML response. | **Reply URL (Assertion Consumer Service URL)** |
-| **Sign-on URL** | The app's login start page. Entra sends users here when they launch the app from Entra (for example My Apps), so the app can begin an SP-initiated login. | **Sign on URL** (optional). Leave it empty for IdP-initiated only. |
-| **Login URL** | Entra's SSO endpoint where the app sends the request. | **Set up `<app>` → Login URL** |
-| **Logout URL** | Used for Single Logout. There are two: the app's sign-out endpoint that Entra calls, and Entra's sign-out endpoint that the app calls. | **Logout Url (Optional)** in Basic SAML Configuration = the app's endpoint.<br>**Logout URL** under **Set up `<app>`** = Entra's endpoint. |
-| **Relay State** | A note that remembers where the user wanted to go. | **Relay State (Optional)** |
-| **Metadata** | An XML file describing a party: IDs, URLs, and certificates. | **Federation Metadata XML** / **App Federation Metadata URL** |
-| **AuthnRequest** | The app's request: "Please authenticate this user." | Seen in **SAML-tracer** (SP-initiated only). |
-| **Assertion** | The
+| **Entity ID** | Unique name of an app. | **Identifier (Entity ID)** = the app's ID. **Microsoft Entra Identifier** = Entra's ID. |
+| **ACS URL** | App endpoint that receives the SAML response. | **Reply URL (Assertion Consumer Service URL)** |
+| **Sign-on URL** | App's login start page, used for SP-initiated login. | **Sign on URL** (optional; leave empty for IdP-initiated only) |
+| **Login URL** | Entra's SSO endpoint where the app sends the request. | *Set up \<app\>* → **Login URL** |
+| **Logout URL** | Single Logout endpoint. | App's: **Logout Url** in *Basic SAML Configuration*. Entra's: **Logout URL** under *Set up \<app\>*. |
+| **Relay State** | Remembers where the user wanted to go. | **Relay State** (optional) |
+| **Metadata** | XML describing IDs, URLs, and certificates. | **Federation Metadata XML** / **App Federation Metadata URL** |
+| **AuthnRequest** | App's request: "Please authenticate this user." | SAML-tracer (SP-initiated only) |
+| **Assertion** | Signed XML from Entra saying who the user is. | SAML-tracer; claims under *Attributes & Claims* |
 
 
 ## SAML Request & Response 
@@ -364,31 +362,90 @@ Entra signs the assertion with a private key (stays inside Entra). The app check
 
 ### SAML Cert and Security 
 
-<img width="1536" height="1024" alt="SAML Certificates and Security" src="https://github.com/user-attachments/assets/5a0e42ad-6ba6-4679-9571-9099e0c46d64" />
-
-
-
-### Key Factors About the SAML Signing Certificate in Entra ID
-
-- When you set up SAML SSO, Entra generates a self-signed certificate valid for 3 years.
-- Entra emails a reminder 60, 30 and 7 days before expiry. You can add up to 5 notification email addresses (use a distribution list for more people).
-- You cannot change the date of a certificate after saving it. To get a different expiry, create a new certificate, then make it active.
-- A new certificate is created inactive. Making it active in Entra is the moment the app starts receiving assertions signed with the new key.
-- If the app still has the old certificate, login breaks. If the certificate expires, the app will reject Entra's assertions.
-- Who can update: the app owner or Application Administrator (portal, PowerShell or Graph).
-
-### Safe Rollover
-
-1. Create a new certificate in Entra (SAML Certificates > Edit > New Certificate). Do not activate yet.
-2. Give the new public certificate to the app (upload the Base64 file or new metadata). If the app can hold two certificates, keep both during the change.
-3. Make the new certificate active in Entra (Save).
-4. Test SP- and IdP-initiated logins immediately.
-5. Remove the old certificate later, after everything works.
+**Trust, verify, and keep access secure.**
+ 
+SAML uses digital certificates to sign assertions and make sure they come from a trusted source and have not been tampered with.
+ 
+---
+ 
+## 1. The IdP signs the assertion with its PRIVATE key
+ 
+- **Identity Provider (IdP):** Microsoft Entra ID
+1. The user signs in.
+2. Entra creates a SAML assertion and signs it with the IdP **private key**.
+3. The private key stays in Entra and is never shared.
+ 
+---
+ 
+## 2. Certificate lifecycle (default: 3 years)
+ 
+SAML signing certificates in Microsoft Entra ID are valid for **3 years** by default.
+ 
+| Time | Event |
+|---|---|
+| Day 0 | Certificate created |
+| 60 days before expiry | Email reminder |
+| 30 days before expiry | Email reminder |
+| 7 days before expiry | Email reminder |
+| Day 1095 | Certificate expires |
+ 
+### Rollover steps (before expiry)
+ 
+1. **Create** a new certificate in Entra: *SAML Certificates* > *Edit* > *New Certificate*. Do not activate it yet.
+2. **Upload** the new public certificate to the app (the Base64 file or the new metadata). If the app supports two certificates, keep both during the change.
+3. **Activate** the new certificate in Entra and click *Save*.
+4. **Test** both SP-initiated and IdP-initiated logins right away.
+5. **Remove** the old certificate once everything works.
+ 
+---
+ 
+## 3. The app verifies with the PUBLIC certificate
+ 
+- **Service Provider (SP):** the web application
+- The app receives the signed assertion.
+- It verifies the signature using the **public certificate (.cer file)** uploaded to the app.
+ 
+---
+ 
+## What happens during SAML SSO
+ 
+1. The user signs in to Microsoft Entra.
+2. Entra creates and signs a SAML assertion with its private key.
+3. The assertion is sent to the app (with user info).
+4. The app verifies the signature using the public certificate and grants access.
+ 
+---
+ 
+## Key validation checks (at the app)
+ 
+| Check | What it verifies |
+|---|---|
+| **Signature** | The assertion is signed by a trusted IdP. |
+| **Audience (AudienceRestriction)** | The assertion is meant for your application. |
+| **Recipient (SubjectConfirmationData)** | The assertion is sent to your ACS URL. |
+| **NotOnOrAfter** | The assertion has not expired. |
+| **InResponseTo** (SP-initiated SSO only) | It matches the original request. |
+| **Assertion encryption** (optional) | Encrypts the assertion for extra protection. |
+ 
+---
+ 
+## Best practices
+ 
+- Monitor certificate expiry and renew early.
+- Test rollover in a non-production environment.
+- Keep multiple certificates during rollover (if supported).
+- Monitor sign-in and SAML logs for anomalies.
+ 
+---
+ 
+## Remember
+ 
+- The **private key** stays in Microsoft Entra ID. Only the **public certificate (.cer)** is shared with the application.
+- **If the certificate expires and is not rolled over, SAML SSO will stop working.**
 
 
 ## Claims and Attributes
 
-<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bdf28bfa-7e0e-408a-9682-35ff2d396f87" />
 
 ## Default claims
  
@@ -497,13 +554,26 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 --- 
 
+--- 
+
+--- 
+
+
 
 <img width="3072" height="2040" alt="image" src="https://github.com/user-attachments/assets/12d5ddf3-d4bf-4e0a-9ec3-7e49ef7778a6" />
+---
 
+<img width="1536" height="1024" alt="SAML Certificates and Security" src="https://github.com/user-attachments/assets/5a0e42ad-6ba6-4679-9571-9099e0c46d64" />
+
+---
 
 <img width="1278" height="716" alt="samlpResponse" src="https://github.com/user-attachments/assets/b30abe8a-9086-4b59-812e-40e4406b5eba" />
+
+___
 
 <img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/0b93451a-f11b-4ed3-97d2-182d66aae4d4" />
 
 
+--- 
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bdf28bfa-7e0e-408a-9682-35ff2d396f87" />
 
