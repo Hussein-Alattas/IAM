@@ -34,6 +34,18 @@ A major part of this project focuses on practical troubleshooting: capturing and
 
 This project combines hands-on configuration with practical IAM concepts that are commonly used to manage authentication and access to enterprise applications.
 
+## Technologies Used
+
+- **Microsoft Entra ID** – SAML IdP
+- **SAML 2.0** – SSO protocol
+- **Enterprise Applications** – SSO setup
+- **SAML Toolkit** – Test SP
+- **SAML-tracer** – Capture messages
+- **SAML Decoder** – Decode messages
+- **XML** – Message format
+- **OpenSSL** – Certificate inspection
+- **Sign-in Logs** – Troubleshooting
+- **Graph PowerShell** – App settings
 
 ## How the Project Works
 
@@ -118,16 +130,41 @@ SAML works like two address books and one stamped ID card. Each side records the
 | **Assertion** | The
 
 
-## Anatomy of a SAML Response
+## SAML Request & Response 
 <img width="1278" height="716" alt="samlpResponse" src="https://github.com/user-attachments/assets/b30abe8a-9086-4b59-812e-40e4406b5eba" />
 
-### A small, readable sample
-A simplified example of the SAML Response that Microsoft Entra ID sends to the application's ACS URL. Values are sample data, and the signature and authentication details are shortened.
 
-```xml
+### SAML Request 
+```
+<samlp:AuthnRequest
+    xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
+    ID="_a1b2c3"
+    Version="2.0"
+    IssueInstant="2026-11-12T10:00:00Z"
+    Destination="https://login.microsoftonline.com/{tenant-id}/saml2"
+    AssertionConsumerServiceURL="https://app.contoso.com/saml/acs">
+
+  <saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">
+    https://app.contoso.com/metadata
+  </saml:Issuer>
+
+  <samlp:NameIDPolicy
+      Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+      AllowCreate="true"/>
+</samlp:AuthnRequest>
+
+
+```
+
+### SAML Response 
+
+```
 <samlp:Response
     xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
     xmlns="urn:oasis:names:tc:SAML:2.0:assertion"
+    ID="_r4s5t6"
+    Version="2.0"
+    IssueInstant="2026-11-12T10:00:18Z"
     Destination="https://app.contoso.com/saml/acs"
     InResponseTo="_a1b2c3">
 
@@ -137,48 +174,81 @@ A simplified example of the SAML Response that Microsoft Entra ID sends to the a
     <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/>
   </samlp:Status>
 
-  <Assertion ID="_x9y8z7">
+  <Assertion ID="_x9y8z7" IssueInstant="2026-11-12T10:00:18Z" Version="2.0">
     <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
 
     <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
-      ... digest + signature value + certificate ...
+      <ds:SignedInfo>
+        <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+        <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+        <ds:Reference URI="#_x9y8z7">
+          <ds:Transforms>
+            <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+            <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+          </ds:Transforms>
+          <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+          <ds:DigestValue>{base64-digest-of-assertion}</ds:DigestValue>
+        </ds:Reference>
+      </ds:SignedInfo>
+      <ds:SignatureValue>{base64-rsa-signature}</ds:SignatureValue>
+      <ds:KeyInfo>
+        <ds:X509Data>
+          <ds:X509Certificate>{base64-idp-signing-certificate}</ds:X509Certificate>
+        </ds:X509Data>
+      </ds:KeyInfo>
     </ds:Signature>
 
     <Subject>
       <NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">
-        hussein@contoso.com
+        user@contoso.com
       </NameID>
       <SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
         <SubjectConfirmationData
             InResponseTo="_a1b2c3"
-            NotOnOrAfter="2026-11-12T10:05:00Z"
+            NotOnOrAfter="2026-11-12T11:00:18Z"
             Recipient="https://app.contoso.com/saml/acs"/>
       </SubjectConfirmation>
     </Subject>
 
-    <Conditions NotBefore="2026-11-12T10:00:00Z"
-                NotOnOrAfter="2026-11-12T11:00:00Z">
+    <Conditions NotBefore="2026-11-12T09:55:18Z"
+                NotOnOrAfter="2026-11-12T11:00:18Z">
       <AudienceRestriction>
         <Audience>https://app.contoso.com/metadata</Audience>
       </AudienceRestriction>
     </Conditions>
 
     <AttributeStatement>
-      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress">
-        <AttributeValue>hussein@contoso.com</AttributeValue>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/tenantid">
+        <AttributeValue>{tenant-id}</AttributeValue>
       </Attribute>
-      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname">
-        <AttributeValue>Hussein</AttributeValue>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/objectidentifier">
+        <AttributeValue>{user-object-id}</AttributeValue>
       </Attribute>
-      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname">
-        <AttributeValue>Al-Attas</AttributeValue>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/displayname">
+        <AttributeValue>Demo User</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/identityprovider">
+        <AttributeValue>https://sts.windows.net/{tenant-id}/</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.microsoft.com/claims/authnmethodsreferences">
+        <AttributeValue>http://schemas.microsoft.com/ws/2008/06/identity/authenticationmethod/password</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name">
+        <AttributeValue>user@contoso.com</AttributeValue>
       </Attribute>
     </AttributeStatement>
 
-    <AuthnStatement AuthnInstant="2026-11-12T10:00:00Z"> ... </AuthnStatement>
+    <AuthnStatement AuthnInstant="2026-11-12T10:00:16Z" SessionIndex="_x9y8z7">
+      <AuthnContext>
+        <AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:Password</AuthnContextClassRef>
+      </AuthnContext>
+    </AuthnStatement>
   </Assertion>
 </samlp:Response>
 ```
+
+
+
 
 ### What each part means
 
@@ -203,101 +273,75 @@ A simplified example of the SAML Response that Microsoft Entra ID sends to the a
 <img width="1344" height="896" alt="Browser" src="https://github.com/user-attachments/assets/e504f149-fdf6-4a82-a7a8-c34cf796b613" />
 
 
-## SAML SSO Setup: SAML Toolkit + Microsoft Entra ID
+## SSO/SAML Configuration in Microsoft Entra ID
 
-A simple step-by-step guide to configuring SAML single sign-on between Microsoft Entra ID and the SAML Toolkit app.
+Configure SAML SSO end-to-end in the Entra portal and test it.
+
+<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bf48a059-5ca9-46be-8022-fd9da1c12394" />
+
  
-## Links
+These steps follow Microsoft's official tutorial for the **Microsoft Entra SAML Toolkit** app.
  
-- SAML Toolkit app: https://samltoolkit.azurewebsites.net/
-- Microsoft tutorial: https://learn.microsoft.com/en-us/entra/identity/saas-apps/saml-toolkit-tutorial
+> [!NOTE]
  
-## Prerequisites
+### Prerequisites
  
-- A Microsoft Entra ID tenant
-- An account with at least the **Cloud Application Administrator** role
-- A test user in Entra ID
- 
----
- 
-## Part A: Add the SAML Toolkit app in Microsoft Entra ID
- 
-### Step 1: Open Enterprise applications
- 
-1. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com) as at least a **Cloud Application Administrator**.
-2. Go to **Entra ID**, then **Enterprise apps**.
- 
-### Step 2: Add the app from the gallery
- 
-1. Click **New application**.
-2. In the search box, type **SAML Toolkit**.
-3. Select **SAML Toolkit for Microsoft Entra ID** from the results.
-4. Give it a name if you want, then click **Create**.
- 
-### Step 3: Assign your user
- 
-1. Open the new app, then go to **Users and groups**.
-2. Click **Add user/group**, select your test user, then click **Assign**.
- 
-### Step 4: Open the SAML settings
- 
-1. In the app, go to **Single sign-on**.
-2. Select **SAML** as the method.
-3. Keep this page open. You will copy values from it in Part B.
+- Access to the [Microsoft Entra admin center](https://entra.microsoft.com)
+- At least the **Cloud Application Administrator** role
  
 ---
  
-## Part B: Configure the SAML Toolkit website
+### 1. Add the app from the gallery
  
-### Step 5: Create a user in the SAML Toolkit website
+1. Sign in to the Microsoft Entra admin center (`https://entra.microsoft.com`).
+2. Go to **Entra ID** > **Enterprise apps** > **New application**.
+3. Search the gallery for **Microsoft Entra SAML Toolkit**, add it, and give it a few seconds to finish.
  
-1. Go to https://samltoolkit.azurewebsites.net/
-2. Register a new account.
-3. Use the **same email/UPN as your Entra ID user** (it must match exactly).
+### 2. Configure SSO in Entra
  
-### Step 6: Create a SAML configuration in the SAML Toolkit
+1. Go to **Entra ID** > **Enterprise apps** > **Microsoft Entra SAML Toolkit** > **Single sign-on**, then pick **SAML**.
+2. Edit **Basic SAML Configuration** (pencil icon) and set:
  
-In the toolkit, click **Create** to add a new SAML configuration. Paste in these **4 values from Entra ID**:
+  | Field | Value |
+  |---|---|
+  | Reply URL | `https://samltoolkit.azurewebsites.net/SAML/Consume` |
+  | Sign on URL | `https://samltoolkit.azurewebsites.net/` |
  
-| Field in SAML Toolkit | Where it comes from in Entra ID |
+3. In **SAML Signing Certificate**, download **Certificate (Raw)**.
+4. From **Set up Microsoft Entra SAML Toolkit**, copy these values:
+  - **Login URL**
+  - **Microsoft Entra Identifier**
+  - **Logout URL**
+ 
+### 3. Create and assign a test user in Entra
+ 
+- Create a test user called **B.Simon** and assign them to the app, following Microsoft's [Create and assign a user account](https://learn.microsoft.com/entra/identity/enterprise-apps/add-application-portal-assign-users) quickstart.
+ 
+### 4. Configure the SAML Toolkit side
+ 
+1. Open the [Toolkit site](https://samltoolkit.azurewebsites.net/). New users select **Register**; existing users sign in.
+2. Open **SAML Configuration** and select **Create**.
+3. On **SAML SSO Configuration**, paste the values from step 2.4 into the fields with the same names:
+  - **Login URL**
+  - **Microsoft Entra Identifier**
+  - **Logout URL**
+4. Upload the **Certificate (Raw)** file with **Choose File**, then select **Create**.
+5. The Toolkit then shows a **Sign-on URL**, **Identifier** and **ACS URL**. Copy them back into the matching fields in Entra's **Basic SAML Configuration** and **Save**.
+ 
+## 5. Create the Toolkit test user
+ 
+- On the Toolkit, register a user named **B.Simon** and fill in their details.
+ 
+### 6. Test SSO
+ 
+Use any of these:
+ 
+| Option | Flow |
 |---|---|
-| **Login URL** | Entra ID app, Set up section |
-| **Microsoft Entra Identifier** | Entra ID app, Set up section |
-| **Logout URL** | Entra ID app, Set up section |
-| **Certificate (Base64 / RAW)** | Entra ID app, SAML Signing Certificate, download **Certificate (Base64)** |
+| **Test this application** in Entra, which sends you to the Toolkit Sign-on URL | SP-initiated |
+| Open the Toolkit Sign-on URL directly and sign in from there | SP-initiated |
+| Click the **Microsoft Entra SAML Toolkit** tile in [My Apps](https://myapps.microsoft.com) | SP-initiated |
  
-### Step 7: Copy the 3 values the toolkit gives back
- 
-After saving, the toolkit generates values specific to your configuration:
- 
-1. **SP-Initiated Login URL** (Sign-on URL)
-2. **ACS URL** (Reply URL / Assertion Consumer Service)
-3. **Entity ID** (Identifier)
- 
----
- 
-## Part C: Finish the configuration in Entra ID
- 
-### Step 8: Paste the toolkit values into the Entra ID app
- 
-Back in **Single sign-on**, then **SAML**, then **Basic SAML Configuration**, click **Edit** and enter:
- 
-| Toolkit value | Entra ID field |
-|---|---|
-| **Entity ID** | Identifier (Entity ID) |
-| **ACS URL** | Reply URL (Assertion Consumer Service URL) |
-| **SP-Initiated Login URL** | Sign-on URL |
- 
-Click **Save**.
- 
-### Step 9: Test
- 
-1. Click **Test** under Single sign-on, or use the SP-initiated login URL.
-2. Sign in with your Entra ID account. You should land in the SAML Toolkit app logged in.
-
-
-
-
 > [!TIP]
 > Every test option here runs **SP-initiated**, because a **Sign on URL** is set.
  
@@ -415,7 +459,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 ## The Fun Part: SAML Troubleshooting
 
-### Ask one question first: Where did it break?** There are only four places.
+# Ask one question first: Where did it break?** There are only four places.
 
 | **Zone** | **Symptom** | **Think about** |
 |---|---|---|
@@ -467,4 +511,3 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 <img width="3072" height="2040" alt="image" src="https://github.com/user-attachments/assets/12d5ddf3-d4bf-4e0a-9ec3-7e49ef7778a6" />
 
-<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bf48a059-5ca9-46be-8022-fd9da1c12394" />
