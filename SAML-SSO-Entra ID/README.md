@@ -28,7 +28,7 @@ This project is a hands-on implementation and deep dive into **SAML 2.0 Single S
 
 The goal was to understand how SAML authentication works in an enterprise environment, from establishing trust between an Identity Provider (IdP) and a Service Provider (SP) to configuring SSO and analyzing authentication messages.
 
-Throughout this project, I explored the SAML architecture, authentication flow, XML-based assertions, signing certificates, claims, and user attributes. I also configured a SAML Enterprise Application in Microsoft Entra ID and tested both SP-initiated and IdP-initiated authentication.
+Throughout this project, I explored the SAML architecture, authentication flow, XML-based assertions, signing certificates, claims, and user attributes. I also configured a SAML Enterprise Application in Microsoft Entra ID and tested both SP-initiated only. 
 
 A major part of this project focuses on practical troubleshooting: capturing and decoding SAML messages, inspecting responses, identifying common authentication failures, and understanding how to resolve them.
 
