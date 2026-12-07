@@ -661,26 +661,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
  
 There are only four places.
 
-```mermaid
-flowchart TD
-    S["Login failed. What did you see?"]
-    S --> A["No Microsoft sign-in page,<br/>just an error"]
-    S --> B["AADSTS error<br/>after sign-in"]
-    S --> C["Entra OK, but the app<br/>never gets the response"]
-    S --> D["App shows its own error<br/>or the wrong account"]
-    A --> A1["Zone A<br/>50011 · 700016 · 75005<br/>75008 · 750054"]
-    B --> B1["Zone B<br/>50105 · 75011 · 53003 · 50003"]
-    C --> C1["Zone C<br/>Reply URL · binding · loop"]
-    D --> D1["Zone D<br/>Certificate · time · Audience<br/>NameID · claims"]
-    classDef za fill:#2563eb,color:#fff,stroke:#2563eb
-    classDef zb fill:#7c3aed,color:#fff,stroke:#7c3aed
-    classDef zc fill:#ca8a04,color:#fff,stroke:#ca8a04
-    classDef zd fill:#dc2626,color:#fff,stroke:#dc2626
-    class A1 za
-    class B1 zb
-    class C1 zc
-    class D1 zd
-```
+<img width="1280" height="660" alt="Animated troubleshooting map: where a SAML login breaks, zones A to D" src="images/saml-troubleshooting-zones.svg" />
 
 | Zone | Symptom | Think about |
 |---|---|---|
