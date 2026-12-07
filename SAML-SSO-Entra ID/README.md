@@ -730,10 +730,6 @@ There are only four places.
 | User logs in but **gets no access** | D | NameID or claim does not match the app user. | Fix the NameID or claim mapping. |
 | **Groups missing** or shown as IDs | D | Groups are sent as object IDs by default. | Use object IDs in the app, or change the group claim. |
 
-## SAML Analysis Demo (Video)
-
-
-
 
 ## References and Useful Resources
 - [Customize SAML token claims](https://learn.microsoft.com/entra/identity-platform/saml-claims-customization)
@@ -741,29 +737,7 @@ There are only four places.
 - [Configure group claims for applications](https://learn.microsoft.com/entra/identity/hybrid/connect/how-to-connect-fed-group-claims)
 - [Claims customization using app roles](https://learn.microsoft.com/entra/identity-platform/howto-add-app-roles-in-apps)
 - [Microsoft Entra SSO integration with Microsoft Entra SAML Toolkit](https://learn.microsoft.com/entra/identity/saas-apps/saml-toolkit-tutorial)
-
-
-
---- 
-
---- 
-
---- 
-
-
-
-<img width="3072" height="2040" alt="image" src="https://github.com/user-attachments/assets/12d5ddf3-d4bf-4e0a-9ec3-7e49ef7778a6" />
----
-
-<img width="1536" height="1024" alt="SAML Certificates and Security" src="https://github.com/user-attachments/assets/5a0e42ad-6ba6-4679-9571-9099e0c46d64" />
-
----
-
-<img width="1278" height="716" alt="samlpResponse" src="https://github.com/user-attachments/assets/b30abe8a-9086-4b59-812e-40e4406b5eba" />
-
-___
-
-<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/0b93451a-f11b-4ed3-97d2-182d66aae4d4" />
+  
 
 
 --- 
