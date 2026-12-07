@@ -53,7 +53,6 @@ By the end of this project, you will be able to:
 - **Permissions:** Cloud Application Administrator, Application Administrator, or app owner.
 - **Test User:** An account assigned to the application.
 - **Browser Extension:** SAML-tracer to capture SAML messages.
-- **Optional Tools:** Python 3 and OpenSSL for decoding and certificate exercises.
 
 
 ## SAML Fundamentals
