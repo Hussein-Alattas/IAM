@@ -6,19 +6,17 @@
 ## Table of Contents
 
 1. [Introduction](#introduction)
-2. [Technologies Used](#technologies-used)
-3. [How the Project Works](#how-the-project-works)
-4. [SAML Fundamentals](#saml-fundamentals)
-5. [SAML Architecture](#saml-architecture)
-6. [SAML Components](#saml-components)
-7. [Anatomy of a SAML Response](#anatomy-of-a-saml-response)
-8. [Full SAML Authentication Flow](#saml-authentication-flow)
-9. [SAML Configuration in Microsoft Entra ID](#saml-configuration-in-microsoft-entra-id)
-10. [Certificates and Security](#certificates-and-security)
-11. [Claims and Attributes](#claims-and-attributes)
-12. [The Fun Part: SAML Troubleshooting](#the-fun-part-saml-troubleshooting)
-13. [SAML Analysis Demo (Video)](#saml-analysis-demo-video)
-14. [References and Useful Resources](#references-and-useful-resources)
+2. [How the Project Works](#how-the-project-works)
+3. [SAML Fundamentals](#saml-fundamentals)
+4. [SAML Architecture](#saml-architecture)
+5. [SAML Components](#saml-components)
+6. [SAML Request & Response: Blocks explained](#saml-request--response-blocks-explained)
+7. [Full SAML Authentication Flow](#full-saml-authentication-flow)
+8. [SAML SSO Setup: SAML Toolkit + Microsoft Entra ID](#saml-sso-setup-saml-toolkit--microsoft-entra-id)
+9. [Certificates and Security](#certificates-and-security)
+10. [Claims and Attributes](#claims-and-attributes)
+11. [Troubleshooting SAML Request, Response, and SSO](#troubleshooting-saml-request-response-and-sso)
+12. [References and Useful Resources](#references-and-useful-resources)
 
 ---
 
@@ -384,12 +382,12 @@ sequenceDiagram
  
 A simple step-by-step guide to configuring SAML single sign-on between Microsoft Entra ID and the SAML Toolkit app.
  
-## Links
+### Links
  
 - SAML Toolkit app: https://samltoolkit.azurewebsites.net/
 - Microsoft tutorial: https://learn.microsoft.com/en-us/entra/identity/saas-apps/saml-toolkit-tutorial
  
-## Prerequisites
+### Prerequisites
  
 - A Microsoft Entra ID tenant
 - An account with at least the **Cloud Application Administrator** role
@@ -397,26 +395,26 @@ A simple step-by-step guide to configuring SAML single sign-on between Microsoft
  
 ---
  
-## Part A: Add the SAML Toolkit app in Microsoft Entra ID
+### Part A: Add the SAML Toolkit app in Microsoft Entra ID
  
-### Step 1: Open Enterprise applications
+#### Step 1: Open Enterprise applications
  
 1. Sign in to the [Microsoft Entra admin center](https://entra.microsoft.com) as at least a **Cloud Application Administrator**.
 2. Go to **Entra ID**, then **Enterprise apps**.
  
-### Step 2: Add the app from the gallery
+#### Step 2: Add the app from the gallery
  
 1. Click **New application**.
 2. In the search box, type **SAML Toolkit**.
 3. Select **SAML Toolkit for Microsoft Entra ID** from the results.
 4. Give it a name if you want, then click **Create**.
  
-### Step 3: Assign your user
+#### Step 3: Assign your user
  
 1. Open the new app, then go to **Users and groups**.
 2. Click **Add user/group**, select your test user, then click **Assign**.
  
-### Step 4: Open the SAML settings
+#### Step 4: Open the SAML settings
  
 1. In the app, go to **Single sign-on**.
 2. Select **SAML** as the method.
@@ -424,15 +422,15 @@ A simple step-by-step guide to configuring SAML single sign-on between Microsoft
  
 ---
  
-## Part B: Configure the SAML Toolkit website
+### Part B: Configure the SAML Toolkit website
  
-### Step 5: Create a user in the SAML Toolkit website
+#### Step 5: Create a user in the SAML Toolkit website
  
 1. Go to https://samltoolkit.azurewebsites.net/
 2. Register a new account.
 3. Use the **same email/UPN as your Entra ID user** (it must match exactly).
  
-### Step 6: Create a SAML configuration in the SAML Toolkit
+#### Step 6: Create a SAML configuration in the SAML Toolkit
  
 In the toolkit, click **Create** to add a new SAML configuration. Paste in these **4 values from Entra ID**:
  
@@ -443,7 +441,7 @@ In the toolkit, click **Create** to add a new SAML configuration. Paste in these
 | **Logout URL** | Entra ID app, Set up section |
 | **Certificate (Base64 / RAW)** | Entra ID app, SAML Signing Certificate, download **Certificate (Base64)** |
  
-### Step 7: Copy the 3 values the toolkit gives back
+#### Step 7: Copy the 3 values the toolkit gives back
  
 After saving, the toolkit generates values specific to your configuration:
  
@@ -453,9 +451,9 @@ After saving, the toolkit generates values specific to your configuration:
  
 ---
  
-## Part C: Finish the configuration in Entra ID
+### Part C: Finish the configuration in Entra ID
  
-### Step 8: Paste the toolkit values into the Entra ID app
+#### Step 8: Paste the toolkit values into the Entra ID app
  
 Back in **Single sign-on**, then **SAML**, then **Basic SAML Configuration**, click **Edit** and enter:
  
@@ -467,7 +465,7 @@ Back in **Single sign-on**, then **SAML**, then **Basic SAML Configuration**, cl
  
 Click **Save**.
  
-### Step 9: Test
+#### Step 9: Test
  
 1. Click **Test** under Single sign-on, or use the SP-initiated login URL.
 2. Sign in with your Entra ID account. You should land in the SAML Toolkit app logged in.
@@ -481,7 +479,7 @@ Click **Save**.
  
 ---
 
-## Other settings you must know
+### Other settings you must know
 - Properties > Assignment required? If Yes, only assigned users and groups can sign in; others get AADSTS50105. If No, any user in the tenant can sign in.
 - Properties > User access URL: the link for IdP-initiated sign-in (what My Apps uses).
 - Conditional Access: apply MFA, device or location rules to this app (this is where security teams get real value).
@@ -501,7 +499,7 @@ SAML uses digital certificates to sign assertions and make sure they come from a
  
 ---
  
-## 1. The IdP signs the assertion with its PRIVATE key
+### 1. The IdP signs the assertion with its PRIVATE key
  
 - **Identity Provider (IdP):** Microsoft Entra ID
 1. The user signs in.
@@ -510,7 +508,7 @@ SAML uses digital certificates to sign assertions and make sure they come from a
  
 ---
  
-## 2. Certificate lifecycle (default: 3 years)
+### 2. Certificate lifecycle (default: 3 years)
  
 SAML signing certificates in Microsoft Entra ID are valid for **3 years** by default.
  
@@ -522,7 +520,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
 | 7 days before expiry | Email reminder |
 | Day 1095 | Certificate expires |
  
-### Rollover steps (before expiry)
+#### Rollover steps (before expiry)
  
 1. **Create** a new certificate in Entra: *SAML Certificates* > *Edit* > *New Certificate*. Do not activate it yet.
 2. **Upload** the new public certificate to the app (the Base64 file or the new metadata). If the app supports two certificates, keep both during the change.
@@ -532,7 +530,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
  
 ---
  
-## 3. The app verifies with the PUBLIC certificate
+### 3. The app verifies with the PUBLIC certificate
  
 - **Service Provider (SP):** the web application
 - The app receives the signed assertion.
@@ -540,7 +538,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
  
 ---
  
-## What happens during SAML SSO
+### What happens during SAML SSO
  
 1. The user signs in to Microsoft Entra.
 2. Entra creates and signs a SAML assertion with its private key.
@@ -549,7 +547,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
  
 ---
  
-## Key validation checks (at the app)
+### Key validation checks (at the app)
  
 | Check | What it verifies |
 |---|---|
@@ -562,7 +560,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
  
 ---
  
-## Best practices
+### Best practices
  
 - Monitor certificate expiry and renew early.
 - Test rollover in a non-production environment.
@@ -571,7 +569,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
  
 ---
  
-## Remember
+### Remember
  
 - The **private key** stays in Microsoft Entra ID. Only the **public certificate (.cer)** is shared with the application.
 - **If the certificate expires and is not rolled over, SAML SSO will stop working.**
@@ -580,7 +578,7 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
 ## Claims and Attributes
 
 
-## Default claims
+### Default claims
  
 When you configure SAML SSO for an enterprise app, Entra sends these claims by default:
  
@@ -597,7 +595,7 @@ When you configure SAML SSO for an enterprise app, Entra sends these claims by d
  
 ---
  
-## NameID: the most important claim
+### NameID: the most important claim
  
 The app uses **NameID** to find the right account. If the value or format is wrong, the user gets the wrong account or no account at all.
  
@@ -625,13 +623,13 @@ The app uses **NameID** to find the right account. If the value or format is wro
  
 ---
  
-## Group claims: know the traps
+### Group claims: know the traps
  
 - **Object IDs, not names.** By default, Entra sends group **object IDs**, not group names, so you map the IDs to roles in the app. Names are only available in two cases:
- - `sAMAccountName` formats work only for groups **synced from on-premises AD**.
- - **Cloud-only group display names** work only for groups **assigned to the application**.
+  - `sAMAccountName` formats work only for groups **synced from on-premises AD**.
+  - **Cloud-only group display names** work only for groups **assigned to the application**.
 - **Group limit (overage).** A SAML token can carry at most **150 groups**, and nested groups count. If a user is in more, Entra leaves the group list out and sends a link to Microsoft Graph instead (`http://schemas.microsoft.com/claims/groups.link`).
- - **Fix:** emit only **Groups assigned to the application**.
+  - **Fix:** emit only **Groups assigned to the application**.
 - **Prefer app roles.** For clean authorization, use **app roles** and a **roles** claim instead of sending all of a user's groups.
  
 ---
@@ -639,7 +637,7 @@ The app uses **NameID** to find the right account. If the value or format is wro
 
 ## Troubleshooting SAML Request, Response, and SSO
 
-## 1. Ask one question first: where did it break?
+### 1. Ask one question first: where did it break?
  
 There are only four places.
  
@@ -652,7 +650,7 @@ There are only four places.
  
 ---
  
-## 2. Toolbox
+### 2. Toolbox
  
 | Tool | Use it for |
 |---|---|
@@ -664,7 +662,7 @@ There are only four places.
  
 ---
  
-## 3. The 8-question checklist (use in this order)
+### 3. The 8-question checklist (use in this order)
  
 1. Is the **Identifier (Entity ID)** exactly the same on both sides?
 2. Is the **Reply URL** exactly the app's ACS URL (https, path, case)?
@@ -677,7 +675,7 @@ There are only four places.
  
 ---
  
-## 4. Troubleshooting flow
+### 4. Troubleshooting flow
  
 1. **Start SSO** (SP-initiated from the app, or IdP-initiated from My Apps) with SAML-tracer running.
 2. **Find the error.** Note the page error, the **AADSTS code**, and the Entra sign-in log entry.
@@ -687,7 +685,7 @@ There are only four places.
  
 ---
  
-## 5. Check the SAML request (AuthnRequest)
+### 5. Check the SAML request (AuthnRequest)
  
 | Check | Should be |
 |---|---|
@@ -698,7 +696,7 @@ There are only four places.
  
 ---
  
-## 6. Check the SAML response
+### 6. Check the SAML response
  
 | Check | Should be |
 |---|---|
@@ -714,7 +712,7 @@ There are only four places.
  
 ---
  
-## 7. Common errors and fixes
+### 7. Common errors and fixes
  
 | Error or symptom | Zone | Likely cause | Fix |
 |---|---|---|---|
