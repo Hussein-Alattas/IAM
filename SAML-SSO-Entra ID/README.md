@@ -105,6 +105,278 @@ SAML works like two address books and one stamped ID card. Each side records the
 
 ## SAML Request & Response 
 
+# 🔐 SAML SSO with Microsoft Entra ID: Blocks Explained
+
+Each colored title marks one block of the SAML XML, followed by the exact XML and a plain-language explanation.
+
+![Envelope](https://img.shields.io/badge/Envelope-2563eb?style=for-the-badge)
+![Issuer](https://img.shields.io/badge/Issuer-7c3aed?style=for-the-badge)
+![Status](https://img.shields.io/badge/Status_/_AuthnStatement-16a34a?style=for-the-badge)
+![Assertion](https://img.shields.io/badge/Assertion-ea580c?style=for-the-badge)
+![Signature](https://img.shields.io/badge/Signature-db2777?style=for-the-badge)
+![Subject](https://img.shields.io/badge/Subject-0891b2?style=for-the-badge)
+![Conditions](https://img.shields.io/badge/Conditions-ca8a04?style=for-the-badge)
+![AttributeStatement](https://img.shields.io/badge/AttributeStatement-dc2626?style=for-the-badge)
+
+## 🔄 Login flow
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as App (Service Provider)
+    participant E as Entra ID (Identity Provider)
+    U->>A: 1. Opens the app
+    A->>E: 2. AuthnRequest ("please log this user in")
+    E->>U: 3. Sign-in page
+    U->>E: Enters credentials
+    E->>A: 4. Response + signed Assertion (sent to the ACS URL)
+    A->>A: 5. Validates signature, audience, time window
+    A->>U: Logged in
+```
+
+---
+
+# 1️⃣ The Request: your app asks Entra "please log this user in"
+
+![Request envelope opening](https://img.shields.io/badge/Request_envelope_(opening)-2563eb?style=for-the-badge)
+
+```xml
+<samlp:AuthnRequest
+    xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
+    ID="_a1b2c3"
+    Version="2.0"
+    IssueInstant="2026-11-12T10:00:00Z"
+    Destination="https://login.microsoftonline.com/{tenant-id}/saml2"
+    AssertionConsumerServiceURL="https://app.contoso.com/saml/acs">
+```
+
+> The outer wrapper of the whole message.
+> - `ID` is a unique number for this request.
+> - `IssueInstant` is when it was created.
+> - `Destination` is where it is sent (your Entra tenant).
+> - `AssertionConsumerServiceURL` (ACS) is the address on your app where Entra should send the answer back.
+
+![Issuer who is asking](https://img.shields.io/badge/Issuer_--_who_is_asking-7c3aed?style=for-the-badge)
+
+```xml
+  <saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">
+    https://app.contoso.com/metadata
+  </saml:Issuer>
+```
+
+> Your app's identity (the Entity ID). Entra uses it to find which Enterprise Application this request belongs to. It must match the **Identifier** configured in Entra.
+
+![NameIDPolicy](https://img.shields.io/badge/NameIDPolicy_--_how_to_call_the_user-16a34a?style=for-the-badge)
+
+```xml
+  <samlp:NameIDPolicy
+      Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress"
+      AllowCreate="true"/>
+```
+
+> Asks Entra to identify the user by **email address**. `AllowCreate="true"` means Entra may create a new identifier if needed.
+
+![Request envelope closing](https://img.shields.io/badge/Request_envelope_(closing)-2563eb?style=for-the-badge)
+
+```xml
+</samlp:AuthnRequest>
+```
+
+> Closes the wrapper. End of the request.
+
+---
+
+# 2️⃣ The Response: Entra answers "here is who this user is"
+
+![Response envelope opening](https://img.shields.io/badge/Response_envelope_(opening)-2563eb?style=for-the-badge)
+
+```xml
+<samlp:Response
+    xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol"
+    xmlns="urn:oasis:names:tc:SAML:2.0:assertion"
+    ID="_r4s5t6"
+    Version="2.0"
+    IssueInstant="2026-11-12T10:00:18Z"
+    Destination="https://app.contoso.com/saml/acs"
+    InResponseTo="_a1b2c3">
+```
+
+> The outer wrapper of the answer.
+> - `InResponseTo="_a1b2c3"` links it to your request's `ID`, so you know it is the reply to *your* request.
+> - `Destination` must be your ACS URL.
+
+![Issuer who is answering](https://img.shields.io/badge/Issuer_--_who_is_answering-7c3aed?style=for-the-badge)
+
+```xml
+  <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
+```
+
+> The identity provider, here your Entra tenant. Your app should check it matches the Entra Identifier it trusts.
+
+![Status did it work](https://img.shields.io/badge/Status_--_did_it_work%3F-16a34a?style=for-the-badge)
+
+```xml
+  <samlp:Status>
+    <samlp:StatusCode Value="urn:oasis:names:tc:SAML:2.0:status:Success"/>
+  </samlp:Status>
+```
+
+> The result of the login. `Success` means the user authenticated. Anything else means failure, so do **not** log the user in.
+
+![Assertion opening](https://img.shields.io/badge/Assertion_(opening)_--_the_actual_proof-ea580c?style=for-the-badge)
+
+```xml
+  <Assertion ID="_x9y8z7" IssueInstant="2026-11-12T10:00:18Z" Version="2.0">
+```
+
+> The core of SAML. The assertion is the "ID card" Entra issues about the user. Everything from here to the closing `</Assertion>` is the trusted statement. It has its own ID, which the signature below points to.
+
+![Issuer inside assertion](https://img.shields.io/badge/Issuer_(inside_assertion)-7c3aed?style=for-the-badge)
+
+```xml
+    <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
+```
+
+> Repeats who issued the assertion itself.
+
+![Signature](https://img.shields.io/badge/Signature_--_the_tamper--proof_seal-db2777?style=for-the-badge)
+
+```xml
+    <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+      <ds:SignedInfo>
+        <ds:CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+        <ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/>
+        <ds:Reference URI="#_x9y8z7">
+          <ds:Transforms>
+            <ds:Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature"/>
+            <ds:Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#"/>
+          </ds:Transforms>
+          <ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/>
+          <ds:DigestValue>{base64-digest-of-assertion}</ds:DigestValue>
+        </ds:Reference>
+      </ds:SignedInfo>
+      <ds:SignatureValue>{base64-rsa-signature}</ds:SignatureValue>
+      <ds:KeyInfo>
+        <ds:X509Data>
+          <ds:X509Certificate>{base64-idp-signing-certificate}</ds:X509Certificate>
+        </ds:X509Data>
+      </ds:KeyInfo>
+    </ds:Signature>
+```
+
+> Entra signs the assertion with its private key.
+> - `SignedInfo` says how (RSA-SHA256) and what was signed (`URI="#_x9y8z7"` = this assertion).
+> - `DigestValue` is a fingerprint of the content.
+> - `SignatureValue` is the signature itself.
+> - `X509Certificate` is Entra's public certificate.
+>
+> Your app verifies this against the certificate you downloaded from Entra. If it fails, **reject the login**.
+
+![Subject who is this about](https://img.shields.io/badge/Subject_--_who_is_this_about-0891b2?style=for-the-badge)
+
+```xml
+    <Subject>
+      <NameID Format="urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress">
+        user@contoso.com
+      </NameID>
+      <SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">
+        <SubjectConfirmationData
+            InResponseTo="_a1b2c3"
+            NotOnOrAfter="2026-11-12T11:00:18Z"
+            Recipient="https://app.contoso.com/saml/acs"/>
+      </SubjectConfirmation>
+    </Subject>
+```
+
+> `NameID` is the user's unique identifier (the email). `SubjectConfirmation` with `bearer` means whoever holds this message can use it, so it must go only to the right place:
+> - `Recipient` must be your ACS URL.
+> - `InResponseTo` must match your request.
+> - It expires at `NotOnOrAfter`.
+
+![Conditions](https://img.shields.io/badge/Conditions_--_when_and_for_whom_it_is_valid-ca8a04?style=for-the-badge)
+
+```xml
+    <Conditions NotBefore="2026-11-12T09:55:18Z"
+                NotOnOrAfter="2026-11-12T11:00:18Z">
+      <AudienceRestriction>
+        <Audience>https://app.contoso.com/metadata</Audience>
+      </AudienceRestriction>
+    </Conditions>
+```
+
+> The assertion is only valid between `NotBefore` and `NotOnOrAfter` (a time window). `Audience` says it is meant only for your app. Your app must reject it if the time is outside the window or the audience is not its own Entity ID.
+
+![AttributeStatement](https://img.shields.io/badge/AttributeStatement_--_the_user's_details_(claims)-dc2626?style=for-the-badge)
+
+```xml
+    <AttributeStatement>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/tenantid">
+        <AttributeValue>{tenant-id}</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/objectidentifier">
+        <AttributeValue>{user-object-id}</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/displayname">
+        <AttributeValue>Demo User</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.microsoft.com/identity/claims/identityprovider">
+        <AttributeValue>https://sts.windows.net/{tenant-id}/</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.microsoft.com/claims/authnmethodsreferences">
+        <AttributeValue>http://schemas.microsoft.com/ws/2008/06/identity/authenticationmethod/password</AttributeValue>
+      </Attribute>
+      <Attribute Name="http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name">
+        <AttributeValue>user@contoso.com</AttributeValue>
+      </Attribute>
+    </AttributeStatement>
+```
+
+> Extra facts about the user, called claims. Here: tenant ID, user object ID, display name, identity provider, how they signed in, and username. Your app reads these to create the session or user profile. You can add more (groups, roles, first and last name) in Entra under *Attributes & Claims*.
+
+![AuthnStatement](https://img.shields.io/badge/AuthnStatement_--_how_and_when_they_logged_in-16a34a?style=for-the-badge)
+
+```xml
+    <AuthnStatement AuthnInstant="2026-11-12T10:00:16Z" SessionIndex="_x9y8z7">
+      <AuthnContext>
+        <AuthnContextClassRef>urn:oasis:names:tc:SAML:2.0:ac:classes:Password</AuthnContextClassRef>
+      </AuthnContext>
+    </AuthnStatement>
+```
+
+> `AuthnInstant` is the exact time the user signed in. `AuthnContext` says the method was a **password**. `SessionIndex` identifies this login session, which is useful for single logout.
+
+![Assertion closing](https://img.shields.io/badge/Assertion_(closing)-ea580c?style=for-the-badge)
+
+```xml
+  </Assertion>
+```
+
+> End of the assertion.
+
+![Response envelope closing](https://img.shields.io/badge/Response_envelope_(closing)-2563eb?style=for-the-badge)
+
+```xml
+</samlp:Response>
+```
+
+> End of the response. Your app now has everything it needs to log the user in.
+
+---
+
+## ✅ What your app must validate
+
+| Check | Where in the XML |
+|---|---|
+| Login succeeded | `StatusCode` is `Success` |
+| Sent by the right IdP | `Issuer` matches your Entra tenant |
+| Not tampered with | `Signature` verifies with Entra's certificate |
+| Reply to *my* request | `InResponseTo` matches the request `ID` |
+| Sent to the right place | `Recipient` / `Destination` equal your ACS URL |
+| Meant for my app | `Audience` equals your Entity ID |
+| Still valid | Current time is inside `NotBefore` and `NotOnOrAfter` |
+
+
+
 
 ### SAML Request 
 ```
