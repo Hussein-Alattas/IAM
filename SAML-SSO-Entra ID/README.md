@@ -738,8 +738,3 @@ There are only four places.
 - [Claims customization using app roles](https://learn.microsoft.com/entra/identity-platform/howto-add-app-roles-in-apps)
 - [Microsoft Entra SSO integration with Microsoft Entra SAML Toolkit](https://learn.microsoft.com/entra/identity/saas-apps/saml-toolkit-tutorial)
   
-
-
---- 
-<img width="1536" height="1024" alt="unknown" src="https://github.com/user-attachments/assets/bdf28bfa-7e0e-408a-9682-35ff2d396f87" />
-
