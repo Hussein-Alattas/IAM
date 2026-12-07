@@ -374,25 +374,6 @@ sequenceDiagram
 | Still valid | Current time is inside `NotBefore` and `NotOnOrAfter` |
 
 
-
-### What each part means
-
-| Part | Meaning | What the app checks |
-|---|---|---|
-| `Destination` | Where the response is sent: the app's ACS URL (Reply URL in Entra). | Must match the app's ACS URL. |
-| `InResponseTo` | The ID of the `AuthnRequest` that started the login. Not present in IdP-initiated sign-in. | Must match a request the app sent. |
-| `Issuer` | Who sent the response: Entra's identifier (Microsoft Entra Identifier). | Must match the trusted IdP. |
-| `Status` | Whether the sign-in succeeded. | Must be `Success`. |
-| `Assertion` | The signed statement about the user. | Verified before anything inside it is trusted. |
-| `ds:Signature` | The IdP's digital signature, with the digest and certificate. | Verified with the IdP's public certificate. |
-| `NameID` | The unique user identifier the app matches on. | Matched to a user account. |
-| `SubjectConfirmation` | Confirms the assertion was meant for this recipient (bearer method). | `Recipient` must equal the ACS URL, and it must not be expired. |
-| `Conditions` | The time window in which the assertion is valid. | Current time must fall inside `NotBefore` and `NotOnOrAfter`. |
-| `Audience` | Who the assertion is meant for. | Must equal the app's Entity ID (Identifier in Entra). |
-| `AttributeStatement` | The claims: email, first name, last name and so on. | Used for access control and personalization. |
-| `AuthnStatement` | When and how the user authenticated. | Used for session handling. |
-
-
 ## Full SAML Authentication Flow
 
 <img width="1344" height="896" alt="Browser" src="https://github.com/user-attachments/assets/e504f149-fdf6-4a82-a7a8-c34cf796b613" />
