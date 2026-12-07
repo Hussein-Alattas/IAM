@@ -1,6 +1,6 @@
 # SAML 2.0 Single Sign-On (SSO) with Microsoft Entra ID
 
-<img width="2560" height="640" alt="image" src="https://github.com/user-attachments/assets/c1f6cb39-6b36-4eb3-9b02-b2f8dfb2153c" />
+<img width="2560" height="640" alt="image" src="https://github.com/user-attachments/assets/9b9e5825-3c3f-4031-ae15-3be58e928954" />
 
 
 ## Table of Contents
@@ -141,14 +141,17 @@ Microsoft Entra ID supports both protocols for single sign-on.
 
 ## SAML Architecture
 
-<img width="3200" height="1440" alt="image" src="https://github.com/user-attachments/assets/2fe88e0a-ed2f-4802-9d7d-c429ec1259a0" />
+
+<img width="3200" height="1440" alt="image" src="https://github.com/user-attachments/assets/07fcd0ed-7bb7-4530-8478-ddb928938dbf" />
+
 
 
 ## SAML Components
 
 SAML works like two address books and one stamped ID card. Each side records the other's URLs and IDs, and the app trusts the ID card (the assertion) only if the stamp (the signature) matches the identity provider's certificate.
 
-<img width="1278" height="646" alt="Service Provider (app)" src="https://github.com/user-attachments/assets/8d37fd50-812b-4cb4-9ed1-66263dd78b61" />
+
+<img width="2560" height="1294" alt="image" src="https://github.com/user-attachments/assets/314fbe1f-2252-4bc5-9934-ef9d0a3e0842" />
 
 
 
@@ -440,7 +443,8 @@ sequenceDiagram
 
 ## Full SAML Authentication Flow
 
-<img width="1344" height="896" alt="Browser" src="https://github.com/user-attachments/assets/e504f149-fdf6-4a82-a7a8-c34cf796b613" />
+
+<img width="1344" height="896" alt="image" src="https://github.com/user-attachments/assets/8b0de950-b808-4e46-923f-92d68c35ee8f" />
 
 
 ## SAML SSO Setup: SAML Toolkit + Microsoft Entra ID
