@@ -672,13 +672,34 @@ The app uses **NameID** to find the right account. If the value or format is wro
 ### 1. Ask one question first: where did it break?
  
 There are only four places.
- 
+
+```mermaid
+flowchart TD
+    S["Login failed. What did you see?"]
+    S --> A["No Microsoft sign-in page,<br/>just an error"]
+    S --> B["AADSTS error<br/>after sign-in"]
+    S --> C["Entra OK, but the app<br/>never gets the response"]
+    S --> D["App shows its own error<br/>or the wrong account"]
+    A --> A1["Zone A<br/>50011 · 700016 · 75005<br/>75008 · 750054"]
+    B --> B1["Zone B<br/>50105 · 75011 · 53003 · 50003"]
+    C --> C1["Zone C<br/>Reply URL · binding · loop"]
+    D --> D1["Zone D<br/>Certificate · time · Audience<br/>NameID · claims"]
+    classDef za fill:#2563eb,color:#fff,stroke:#2563eb
+    classDef zb fill:#7c3aed,color:#fff,stroke:#7c3aed
+    classDef zc fill:#ca8a04,color:#fff,stroke:#ca8a04
+    classDef zd fill:#dc2626,color:#fff,stroke:#dc2626
+    class A1 za
+    class B1 zb
+    class C1 zc
+    class D1 zd
+```
+
 | Zone | Symptom | Think about |
 |---|---|---|
-| **A. Before Entra sign-in** | Error page, no Microsoft sign-in | Identifier, Reply URL, request format, binding |
-| **B. At Entra sign-in** | Entra shows an AADSTS error after sign-in | User assignment, Conditional Access, tenant, sign-in logs |
-| **C. In transit** | Entra OK but the app never gets the response | Reply URL, Sign-on URL, SP-initiated support, binding |
-| **D. At the app** | App shows its own error or wrong account | Certificate, time, Audience, NameID, claims |
+| ![Zone A](https://img.shields.io/badge/A-Before_Entra_sign--in-2563eb?style=flat-square) | Error page, no Microsoft sign-in | Identifier, Reply URL, request format, binding |
+| ![Zone B](https://img.shields.io/badge/B-At_Entra_sign--in-7c3aed?style=flat-square) | Entra shows an AADSTS error after sign-in | User assignment, Conditional Access, tenant, sign-in logs |
+| ![Zone C](https://img.shields.io/badge/C-In_transit-ca8a04?style=flat-square) | Entra OK but the app never gets the response | Reply URL, Sign-on URL, SP-initiated support, binding |
+| ![Zone D](https://img.shields.io/badge/D-At_the_app-dc2626?style=flat-square) | App shows its own error or wrong account | Certificate, time, Audience, NameID, claims |
  
 ---
  
@@ -687,6 +708,7 @@ There are only four places.
 | Tool | Use it for |
 |---|---|
 | **Test this application** (Single sign-on page) | Quick test. If it fails, paste the error in *Resolving Errors* and click **Get resolution guidance**. |
+| **My Apps Secure Sign-in Extension** (Microsoft, Chrome and Edge) | Captures the SAML request and response for you and shows resolution guidance on the *Test single sign-on* page. |
 | **SAML-tracer** (browser extension) | See the real SAMLRequest and SAMLResponse. Check NameID, Audience, times, and claims. |
 | **Entra sign-in logs** | Find the failed attempt by user and app. Read the error code and failure reason. |
 | **Your decode script** | Read a captured SAML message offline. |
@@ -698,7 +720,7 @@ There are only four places.
  
 1. Is the **Identifier (Entity ID)** exactly the same on both sides?
 2. Is the **Reply URL** exactly the app's ACS URL (https, path, case)?
-3. Is the **user assigned** (directly or via group)?
+3. Is the **user assigned** (directly, or through a group that is assigned directly; nested groups don't count)?
 4. Does the app use the **current certificate**, and is it unexpired?
 5. Are the **clocks** in sync?
 6. Is the **NameID** value and format what the app expects?
@@ -725,6 +747,15 @@ There are only four places.
 | **AssertionConsumerServiceURL** | Same as a **Reply URL** in Entra. |
 | **Destination** | Entra login URL for your tenant. |
 | **NameIDPolicy** | Format the app expects (or let Entra decide). |
+
+> [!TIP]
+> **Spot the bug:** the app sends an ACS URL that isn't in Entra's Reply URL list, so Entra returns **AADSTS50011**.
+
+```diff
+  <samlp:AuthnRequest ...
+-     AssertionConsumerServiceURL="http://app.contoso.com/saml/acs">
++     AssertionConsumerServiceURL="https://app.contoso.com/saml/acs">
+```
  
 ---
  
@@ -741,24 +772,142 @@ There are only four places.
 | **InResponseTo** | Matches the request ID (SP-initiated only). |
 | **NameID** | Present, and matches the user in the app. |
 | **Attributes** | All expected claims present (email, name, groups). |
+
+> [!TIP]
+> **Spot the bug:** the Identifier in Entra has a trailing slash, so the `Audience` doesn't match the app's Entity ID and the app rejects the assertion.
+
+```diff
+  <AudienceRestriction>
+-   <Audience>https://app.contoso.com/metadata/</Audience>
++   <Audience>https://app.contoso.com/metadata</Audience>
+  </AudienceRestriction>
+```
  
 ---
  
 ### 7. Common errors and fixes
- 
-| Error or symptom | Zone | Likely cause | Fix |
-|---|---|---|---|
-| **AADSTS50011** Reply URL does not match | A | ACS URL sent by the app is not in Entra. | Add the exact URL under **Reply URL**. |
-| **AADSTS700016** Application not found | A | Issuer sent by the app does not match the Entra Identifier. | Make both Entity IDs identical. |
-| **AADSTS75005** Request not valid SAML | A | Malformed AuthnRequest. | Fix the app's SAML configuration. |
-| **AADSTS75008** Unexpected destination | A | Request sent to the wrong Entra endpoint. | Use the correct Login URL for your tenant. |
-| **AADSTS50105** User not assigned | B | User or group not assigned to the app. | Add under **Users and groups**. |
-| **AADSTS75011** Authentication method mismatch | B | App requests a method the user did not use. | Adjust the app's requested authentication context. |
-| **Login loop** | C | Wrong ACS URL, cookies, or session problem. | Check the ACS URL and test in a private window. |
-| App says **invalid signature** | D | App has an old or wrong certificate. | Upload the current Base64 certificate or metadata. |
-| App says **assertion expired** | D | Clock difference or slow processing. | Sync server time (NTP). |
-| User logs in but **gets no access** | D | NameID or claim does not match the app user. | Fix the NameID or claim mapping. |
-| **Groups missing** or shown as IDs | D | Groups are sent as object IDs by default. | Use object IDs in the app, or change the group claim. |
+
+Click an error to see the cause and the fix.
+
+**![Zone A](https://img.shields.io/badge/Zone_A-Before_Entra_sign--in-2563eb?style=flat-square)**
+
+<details>
+<summary><b>AADSTS50011</b> Reply URL does not match</summary>
+
+- **Likely cause:** ACS URL sent by the app is not in Entra.
+- **Fix:** Add the exact URL under **Reply URL**.
+
+</details>
+
+<details>
+<summary><b>AADSTS700016</b> Application not found</summary>
+
+- **Likely cause:** Issuer sent by the app does not match the Entra Identifier, or the request went to the wrong tenant.
+- **Fix:** Make both Entity IDs identical, and check the tenant in the Login URL.
+
+</details>
+
+<details>
+<summary><b>AADSTS75005</b> Request not valid SAML</summary>
+
+- **Likely cause:** Malformed AuthnRequest (missing required fields or wrong encoding).
+- **Fix:** Capture the request with SAML-tracer and send it to the app vendor to check against Entra's SAML support.
+
+</details>
+
+<details>
+<summary><b>AADSTS75008</b> Unexpected destination</summary>
+
+- **Likely cause:** Request sent to the wrong Entra endpoint.
+- **Fix:** Use the correct Login URL for your tenant.
+
+</details>
+
+<details>
+<summary><b>AADSTS750054</b> SAMLRequest not present</summary>
+
+- **Likely cause:** The app sends the request with the wrong binding. With HTTP Redirect binding, the SAMLRequest must be in the URL query string.
+- **Fix:** Set the app to the binding that matches the Entra Login URL it uses.
+
+</details>
+
+**![Zone B](https://img.shields.io/badge/Zone_B-At_Entra_sign--in-7c3aed?style=flat-square)**
+
+<details>
+<summary><b>AADSTS50105</b> User not assigned</summary>
+
+- **Likely cause:** User or group not assigned to the app. Nested groups don't count.
+- **Fix:** Add the user, or a group they are a direct member of, under **Users and groups**.
+
+</details>
+
+<details>
+<summary><b>AADSTS75011</b> Authentication method mismatch</summary>
+
+- **Likely cause:** App requests a method the user did not use.
+- **Fix:** Adjust the app's requested authentication context.
+
+</details>
+
+<details>
+<summary><b>AADSTS53003</b> Blocked by Conditional Access</summary>
+
+- **Likely cause:** A Conditional Access policy blocks sign-in to this app.
+- **Fix:** Check which policy applied in the Entra sign-in logs, then adjust the policy or the user's conditions.
+
+</details>
+
+<details>
+<summary><b>AADSTS50003</b> Missing signing key</summary>
+
+- **Likely cause:** No active SAML signing certificate on the app.
+- **Fix:** Create or activate a certificate under **SAML Certificates**.
+
+</details>
+
+**![Zone C](https://img.shields.io/badge/Zone_C-In_transit-ca8a04?style=flat-square)**
+
+<details>
+<summary><b>Login loop</b></summary>
+
+- **Likely cause:** Wrong ACS URL, cookies, or session problem.
+- **Fix:** Check the ACS URL and test in a private window.
+
+</details>
+
+**![Zone D](https://img.shields.io/badge/Zone_D-At_the_app-dc2626?style=flat-square)**
+
+<details>
+<summary>App says <b>invalid signature</b></summary>
+
+- **Likely cause:** App has an old or wrong certificate, or expects a different signing option (response, assertion, or both).
+- **Fix:** Upload the current Base64 certificate or metadata, and match the **Signing Option** to what the app expects.
+
+</details>
+
+<details>
+<summary>App says <b>assertion expired</b></summary>
+
+- **Likely cause:** Clock difference or slow processing.
+- **Fix:** Sync server time (NTP).
+
+</details>
+
+<details>
+<summary>User logs in but <b>gets no access</b></summary>
+
+- **Likely cause:** NameID or claim does not match the app user.
+- **Fix:** Fix the NameID or claim mapping.
+
+</details>
+
+<details>
+<summary><b>Groups missing</b> or shown as IDs</summary>
+
+- **Likely cause:** Groups are sent as object IDs by default.
+- **Fix:** Use object IDs in the app, or change the group claim.
+
+</details>
 
 
 ## References and Useful Resources
