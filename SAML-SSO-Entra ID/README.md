@@ -11,6 +11,9 @@
     - [What You Need for the project](#what-you-need-for-the-project)
 3. [SAML Fundamentals](#saml-fundamentals)
     - [What Is SAML and What Problem Does It Solve?](#what-is-saml-and-what-problem-does-it-solve)
+    - [SP-initiated vs IdP-initiated login](#sp-initiated-vs-idp-initiated-login)
+    - [Bindings: how SAML messages travel](#bindings-how-saml-messages-travel)
+    - [SAML vs OpenID Connect (OIDC)](#saml-vs-openid-connect-oidc)
 4. [SAML Architecture](#saml-architecture)
 5. [SAML Components](#saml-components)
     - [SAML Terms and Microsoft Entra Locations](#saml-terms-and-microsoft-entra-locations)
@@ -22,20 +25,13 @@
 7. [Full SAML Authentication Flow](#full-saml-authentication-flow)
 8. [SAML SSO Setup: SAML Toolkit + Microsoft Entra ID](#saml-sso-setup-saml-toolkit--microsoft-entra-id)
     - [Links](#links)
-    - [Prerequisites](#prerequisites)
     - [Part A: Add the SAML Toolkit app in Microsoft Entra ID](#part-a-add-the-saml-toolkit-app-in-microsoft-entra-id)
     - [Part B: Configure the SAML Toolkit website](#part-b-configure-the-saml-toolkit-website)
     - [Part C: Finish the configuration in Entra ID](#part-c-finish-the-configuration-in-entra-id)
     - [Other settings you must know](#other-settings-you-must-know)
 9. [Certificates and Security](#certificates-and-security)
-    - [SAML Cert and Security](#saml-cert-and-security)
-    - [1. The IdP signs the assertion with its PRIVATE key](#1-the-idp-signs-the-assertion-with-its-private-key)
-    - [2. Certificate lifecycle (default: 3 years)](#2-certificate-lifecycle-default-3-years)
-    - [3. The app verifies with the PUBLIC certificate](#3-the-app-verifies-with-the-public-certificate)
-    - [What happens during SAML SSO](#what-happens-during-saml-sso)
-    - [Key validation checks (at the app)](#key-validation-checks-at-the-app)
+    - [Certificate lifecycle (default: 3 years)](#certificate-lifecycle-default-3-years)
     - [Best practices](#best-practices)
-    - [Remember](#remember)
 10. [Claims and Attributes](#claims-and-attributes)
     - [Default claims](#default-claims)
     - [NameID: the most important claim](#nameid-the-most-important-claim)
@@ -103,6 +99,44 @@ It allows users to sign in once through a trusted Identity Provider (IdP) and ac
 
 **The key idea:** SAML is the protocol that makes this trusted communication between the Identity Provider  and Service Provider possible. It shares identity information, not passwords.
 
+### SP-initiated vs IdP-initiated login
+
+A SAML login can start from either side.
+
+| | SP-initiated | IdP-initiated |
+|---|---|---|
+| **Where the user starts** | The app's sign-on page | My Apps, or the app's **User access URL** in Entra |
+| **Does the app send an AuthnRequest?** | Yes, the app asks Entra to log the user in | No, Entra sends a response the app didn't ask for |
+| **`InResponseTo` in the response** | Present, matches the request `ID` | Missing |
+| **In this project** | ✅ Used | Not tested |
+
+> [!NOTE]
+> SP-initiated is safer, because the app can check that each response answers a request it actually sent.
+
+### Bindings: how SAML messages travel
+
+SAML messages don't travel directly between Entra and the app. The **browser** carries them, using one of two bindings:
+
+| Binding | How it works | In Entra |
+|---|---|---|
+| **HTTP-Redirect** | The message is compressed, encoded and put in the URL: `?SAMLRequest=...` | The app sends the **AuthnRequest** this way |
+| **HTTP-POST** | The message is encoded and put in a hidden HTML form that the browser submits automatically | Entra sends the **Response** to the ACS URL this way |
+
+If the app uses a binding Entra doesn't expect, sign-in fails before the user sees a Microsoft sign-in page (see **AADSTS750054** in Troubleshooting).
+
+### SAML vs OpenID Connect (OIDC)
+
+Microsoft Entra ID supports both protocols for single sign-on.
+
+| | SAML 2.0 | OpenID Connect |
+|---|---|---|
+| **Message format** | XML | JSON |
+| **Token** | XML assertion | JWT (JSON Web Token) |
+| **Best for** | Enterprise and SaaS web apps, apps that only support SAML | New web apps, single-page apps, mobile apps |
+| **Built on** | Its own OASIS standard | OAuth 2.0 |
+
+> [!TIP]
+> Microsoft recommends **OIDC for new applications**. SAML is the right choice when an app or a customer requires it, which is still very common in enterprise SaaS.
 
 
 ## SAML Architecture
@@ -419,11 +453,8 @@ A simple step-by-step guide to configuring SAML single sign-on between Microsoft
 - SAML Toolkit app: https://samltoolkit.azurewebsites.net/
 - Microsoft tutorial: https://learn.microsoft.com/en-us/entra/identity/saas-apps/saml-toolkit-tutorial
  
-### Prerequisites
- 
-- A Microsoft Entra ID tenant
-- An account with at least the **Cloud Application Administrator** role
-- A test user in Entra ID
+> [!NOTE]
+> Before you start, check [What You Need for the project](#what-you-need-for-the-project).
  
 ---
  
@@ -438,7 +469,7 @@ A simple step-by-step guide to configuring SAML single sign-on between Microsoft
  
 1. Click **New application**.
 2. In the search box, type **SAML Toolkit**.
-3. Select **SAML Toolkit for Microsoft Entra ID** from the results.
+3. Select **Microsoft Entra SAML Toolkit** from the results.
 4. Give it a name if you want, then click **Create**.
  
 #### Step 3: Assign your user
@@ -499,7 +530,7 @@ Click **Save**.
  
 #### Step 9: Test
  
-1. Click **Test** under Single sign-on, or use the SP-initiated login URL.
+1. Click **Test** under Single sign-on, use the SP-initiated login URL, or open the app's tile in **My Apps**.
 2. Sign in with your Entra ID account. You should land in the SAML Toolkit app logged in.
 
  
@@ -523,24 +554,7 @@ Click **Save**.
 
 Entra signs the assertion with a private key (stays inside Entra). The app checks the signature with the matching public certificate (which you gave to the app). If the signature is wrong or the certificate is not the one the app expects, the app rejects the login.
 
-### SAML Cert and Security 
-
-**Trust, verify, and keep access secure.**
- 
-SAML uses digital certificates to sign assertions and make sure they come from a trusted source and have not been tampered with.
- 
----
- 
-### 1. The IdP signs the assertion with its PRIVATE key
- 
-- **Identity Provider (IdP):** Microsoft Entra ID
-1. The user signs in.
-2. Entra creates a SAML assertion and signs it with the IdP **private key**.
-3. The private key stays in Entra and is never shared.
- 
----
- 
-### 2. Certificate lifecycle (default: 3 years)
+### Certificate lifecycle (default: 3 years)
  
 SAML signing certificates in Microsoft Entra ID are valid for **3 years** by default.
  
@@ -557,38 +571,8 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
 1. **Create** a new certificate in Entra: *SAML Certificates* > *Edit* > *New Certificate*. Do not activate it yet.
 2. **Upload** the new public certificate to the app (the Base64 file or the new metadata). If the app supports two certificates, keep both during the change.
 3. **Activate** the new certificate in Entra and click *Save*.
-4. **Test** both SP-initiated and IdP-initiated logins right away.
+4. **Test** sign-in right away (SP-initiated, and IdP-initiated if your app supports it).
 5. **Remove** the old certificate once everything works.
- 
----
- 
-### 3. The app verifies with the PUBLIC certificate
- 
-- **Service Provider (SP):** the web application
-- The app receives the signed assertion.
-- It verifies the signature using the **public certificate (.cer file)** uploaded to the app.
- 
----
- 
-### What happens during SAML SSO
- 
-1. The user signs in to Microsoft Entra.
-2. Entra creates and signs a SAML assertion with its private key.
-3. The assertion is sent to the app (with user info).
-4. The app verifies the signature using the public certificate and grants access.
- 
----
- 
-### Key validation checks (at the app)
- 
-| Check | What it verifies |
-|---|---|
-| **Signature** | The assertion is signed by a trusted IdP. |
-| **Audience (AudienceRestriction)** | The assertion is meant for your application. |
-| **Recipient (SubjectConfirmationData)** | The assertion is sent to your ACS URL. |
-| **NotOnOrAfter** | The assertion has not expired. |
-| **InResponseTo** (SP-initiated SSO only) | It matches the original request. |
-| **Assertion encryption** (optional) | Encrypts the assertion for extra protection. |
  
 ---
  
@@ -601,10 +585,8 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
  
 ---
  
-### Remember
- 
-- The **private key** stays in Microsoft Entra ID. Only the **public certificate (.cer)** is shared with the application.
-- **If the certificate expires and is not rolled over, SAML SSO will stop working.**
+> [!WARNING]
+> If the certificate expires and is not rolled over, SAML SSO will stop working.
 
 
 ## Claims and Attributes
