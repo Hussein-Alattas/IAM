@@ -103,9 +103,7 @@ SAML works like two address books and one stamped ID card. Each side records the
 | **Assertion** | Signed XML from Entra saying who the user is. | SAML-tracer; claims under *Attributes & Claims* |
 
 
-## SAML Request & Response 
-
-# 🔐 SAML SSO with Microsoft Entra ID: Blocks Explained
+## SAML Request & Response: Blocks explained 
 
 Each colored title marks one block of the SAML XML, followed by the exact XML and a plain-language explanation.
 
