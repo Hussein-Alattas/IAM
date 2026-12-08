@@ -916,19 +916,7 @@ There was no AADSTS code and no clue in the message. Here is how I found the cau
 
 All captures below were taken with SAML-tracer (see [How to capture a sign-in with SAML-tracer](#how-to-capture-a-sign-in-with-saml-tracer)).
 
-```mermaid
-flowchart LR
-    S["App error<br/>after sign-in"] --> Z["1. Scope<br/>Which zone?"]
-    Z --> R["2. Narrow<br/>Check the response"]
-    R --> U["3. One user<br/>or everyone?"]
-    U --> W["4. What<br/>changed?"]
-    W --> P["5. Prove it<br/>Compare thumbprints"]
-    P --> F["Root cause<br/>+ fix"]
-    classDef step fill:#1F6FE0,color:#fff,stroke:#1F6FE0
-    classDef done fill:#1E8E5A,color:#fff,stroke:#1E8E5A
-    class Z,R,U,W,P step
-    class F done
-```
+<img width="1280" height="470" alt="Investigation path: from app error to root cause in six steps" src="images/saml-investigation-path.svg" />
 
 #### Step 1: Scope it. Where did it break?
 
