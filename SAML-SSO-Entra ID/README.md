@@ -132,9 +132,6 @@ Microsoft Entra ID supports both protocols for single sign-on.
 | **Best for** | Enterprise and SaaS web apps, apps that only support SAML | New web apps, single-page apps, mobile apps |
 | **Built on** | Its own OASIS standard | OAuth 2.0 |
 
-> [!TIP]
-> Microsoft recommends **OIDC for new applications**. SAML is the right choice when an app or a customer requires it, which is still very common in enterprise SaaS.
-
 
 ## SAML Architecture
 
