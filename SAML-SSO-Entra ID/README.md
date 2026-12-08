@@ -441,6 +441,8 @@ sequenceDiagram
 
 <img width="1344" height="896" alt="image" src="https://github.com/user-attachments/assets/8b0de950-b808-4e46-923f-92d68c35ee8f" />
 
+---
+
 <img width="1280" height="660" alt="Animated SP-initiated SAML login flow with Microsoft Entra ID" src="images/saml-login-live.svg" />
 
 
