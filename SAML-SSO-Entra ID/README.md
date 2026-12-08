@@ -110,9 +110,6 @@ A SAML login can start from either side.
 | **`InResponseTo` in the response** | Present, matches the request `ID` | Missing |
 | **In this project** | ✅ Used | Not tested |
 
-> [!NOTE]
-> SP-initiated is safer, because the app can check that each response answers a request it actually sent.
-
 ### Bindings: how SAML messages travel
 
 SAML messages don't travel directly between Entra and the app. The **browser** carries them, using one of two bindings:
