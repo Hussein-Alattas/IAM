@@ -169,14 +169,14 @@ SAML works like two address books and one stamped ID card. Each side records the
 
 Each colored title marks one block of the SAML XML, followed by the exact XML and a plain-language explanation.
 
-![Envelope](https://img.shields.io/badge/Envelope-2563eb?style=for-the-badge)
-![Issuer](https://img.shields.io/badge/Issuer-7c3aed?style=for-the-badge)
-![Status](https://img.shields.io/badge/Status_/_AuthnStatement-16a34a?style=for-the-badge)
-![Assertion](https://img.shields.io/badge/Assertion-ea580c?style=for-the-badge)
-![Signature](https://img.shields.io/badge/Signature-db2777?style=for-the-badge)
-![Subject](https://img.shields.io/badge/Subject-0891b2?style=for-the-badge)
-![Conditions](https://img.shields.io/badge/Conditions-ca8a04?style=for-the-badge)
-![AttributeStatement](https://img.shields.io/badge/AttributeStatement-dc2626?style=for-the-badge)
+<picture><img alt="Envelope" src="https://img.shields.io/badge/Envelope-2563eb?style=for-the-badge"></picture>
+<picture><img alt="Issuer" src="https://img.shields.io/badge/Issuer-7c3aed?style=for-the-badge"></picture>
+<picture><img alt="Status" src="https://img.shields.io/badge/Status_/_AuthnStatement-16a34a?style=for-the-badge"></picture>
+<picture><img alt="Assertion" src="https://img.shields.io/badge/Assertion-ea580c?style=for-the-badge"></picture>
+<picture><img alt="Signature" src="https://img.shields.io/badge/Signature-db2777?style=for-the-badge"></picture>
+<picture><img alt="Subject" src="https://img.shields.io/badge/Subject-0891b2?style=for-the-badge"></picture>
+<picture><img alt="Conditions" src="https://img.shields.io/badge/Conditions-ca8a04?style=for-the-badge"></picture>
+<picture><img alt="AttributeStatement" src="https://img.shields.io/badge/AttributeStatement-dc2626?style=for-the-badge"></picture>
 
 ## 🔄 Login flow
 
@@ -198,7 +198,7 @@ sequenceDiagram
 
 # 1️⃣ The Request: your app asks Entra "please log this user in"
 
-![Request envelope opening](https://img.shields.io/badge/Request_envelope_(opening)-2563eb?style=for-the-badge)
+<picture><img alt="Request envelope opening" src="https://img.shields.io/badge/Request_envelope_(opening)-2563eb?style=for-the-badge"></picture>
 
 ```xml
 <samlp:AuthnRequest
@@ -216,7 +216,7 @@ sequenceDiagram
 > - `Destination` is where it is sent (your Entra tenant).
 > - `AssertionConsumerServiceURL` (ACS) is the address on your app where Entra should send the answer back.
 
-![Issuer who is asking](https://img.shields.io/badge/Issuer_--_who_is_asking-7c3aed?style=for-the-badge)
+<picture><img alt="Issuer who is asking" src="https://img.shields.io/badge/Issuer_--_who_is_asking-7c3aed?style=for-the-badge"></picture>
 
 ```xml
   <saml:Issuer xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">
@@ -226,7 +226,7 @@ sequenceDiagram
 
 > Your app's identity (the Entity ID). Entra uses it to find which Enterprise Application this request belongs to. It must match the **Identifier** configured in Entra.
 
-![NameIDPolicy](https://img.shields.io/badge/NameIDPolicy_--_how_to_call_the_user-16a34a?style=for-the-badge)
+<picture><img alt="NameIDPolicy" src="https://img.shields.io/badge/NameIDPolicy_--_how_to_call_the_user-16a34a?style=for-the-badge"></picture>
 
 ```xml
   <samlp:NameIDPolicy
@@ -236,7 +236,7 @@ sequenceDiagram
 
 > Asks Entra to identify the user by **email address**. `AllowCreate="true"` means Entra may create a new identifier if needed.
 
-![Request envelope closing](https://img.shields.io/badge/Request_envelope_(closing)-2563eb?style=for-the-badge)
+<picture><img alt="Request envelope closing" src="https://img.shields.io/badge/Request_envelope_(closing)-2563eb?style=for-the-badge"></picture>
 
 ```xml
 </samlp:AuthnRequest>
@@ -248,7 +248,7 @@ sequenceDiagram
 
 # 2️⃣ The Response: Entra answers "here is who this user is"
 
-![Response envelope opening](https://img.shields.io/badge/Response_envelope_(opening)-2563eb?style=for-the-badge)
+<picture><img alt="Response envelope opening" src="https://img.shields.io/badge/Response_envelope_(opening)-2563eb?style=for-the-badge"></picture>
 
 ```xml
 <samlp:Response
@@ -265,7 +265,7 @@ sequenceDiagram
 > - `InResponseTo="_a1b2c3"` links it to your request's `ID`, so you know it is the reply to *your* request.
 > - `Destination` must be your ACS URL.
 
-![Issuer who is answering](https://img.shields.io/badge/Issuer_--_who_is_answering-7c3aed?style=for-the-badge)
+<picture><img alt="Issuer who is answering" src="https://img.shields.io/badge/Issuer_--_who_is_answering-7c3aed?style=for-the-badge"></picture>
 
 ```xml
   <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
@@ -273,7 +273,7 @@ sequenceDiagram
 
 > The identity provider, here your Entra tenant. Your app should check it matches the Entra Identifier it trusts.
 
-![Status did it work](https://img.shields.io/badge/Status_--_did_it_work%3F-16a34a?style=for-the-badge)
+<picture><img alt="Status did it work" src="https://img.shields.io/badge/Status_--_did_it_work%3F-16a34a?style=for-the-badge"></picture>
 
 ```xml
   <samlp:Status>
@@ -283,7 +283,7 @@ sequenceDiagram
 
 > The result of the login. `Success` means the user authenticated. Anything else means failure, so do **not** log the user in.
 
-![Assertion opening](https://img.shields.io/badge/Assertion_(opening)_--_the_actual_proof-ea580c?style=for-the-badge)
+<picture><img alt="Assertion opening" src="https://img.shields.io/badge/Assertion_(opening)_--_the_actual_proof-ea580c?style=for-the-badge"></picture>
 
 ```xml
   <Assertion ID="_x9y8z7" IssueInstant="2026-11-12T10:00:18Z" Version="2.0">
@@ -291,7 +291,7 @@ sequenceDiagram
 
 > The core of SAML. The assertion is the "ID card" Entra issues about the user. Everything from here to the closing `</Assertion>` is the trusted statement. It has its own ID, which the signature below points to.
 
-![Issuer inside assertion](https://img.shields.io/badge/Issuer_(inside_assertion)-7c3aed?style=for-the-badge)
+<picture><img alt="Issuer inside assertion" src="https://img.shields.io/badge/Issuer_(inside_assertion)-7c3aed?style=for-the-badge"></picture>
 
 ```xml
     <Issuer>https://sts.windows.net/{tenant-id}/</Issuer>
@@ -299,7 +299,7 @@ sequenceDiagram
 
 > Repeats who issued the assertion itself.
 
-![Signature](https://img.shields.io/badge/Signature_--_the_tamper--proof_seal-db2777?style=for-the-badge)
+<picture><img alt="Signature" src="https://img.shields.io/badge/Signature_--_the_tamper--proof_seal-db2777?style=for-the-badge"></picture>
 
 ```xml
     <ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
@@ -332,7 +332,7 @@ sequenceDiagram
 >
 > Your app verifies this against the certificate you downloaded from Entra. If it fails, **reject the login**.
 
-![Subject who is this about](https://img.shields.io/badge/Subject_--_who_is_this_about-0891b2?style=for-the-badge)
+<picture><img alt="Subject who is this about" src="https://img.shields.io/badge/Subject_--_who_is_this_about-0891b2?style=for-the-badge"></picture>
 
 ```xml
     <Subject>
@@ -353,7 +353,7 @@ sequenceDiagram
 > - `InResponseTo` must match your request.
 > - It expires at `NotOnOrAfter`.
 
-![Conditions](https://img.shields.io/badge/Conditions_--_when_and_for_whom_it_is_valid-ca8a04?style=for-the-badge)
+<picture><img alt="Conditions" src="https://img.shields.io/badge/Conditions_--_when_and_for_whom_it_is_valid-ca8a04?style=for-the-badge"></picture>
 
 ```xml
     <Conditions NotBefore="2026-11-12T09:55:18Z"
@@ -366,7 +366,7 @@ sequenceDiagram
 
 > The assertion is only valid between `NotBefore` and `NotOnOrAfter` (a time window). `Audience` says it is meant only for your app. Your app must reject it if the time is outside the window or the audience is not its own Entity ID.
 
-![AttributeStatement](https://img.shields.io/badge/AttributeStatement_--_the_user's_details_(claims)-dc2626?style=for-the-badge)
+<picture><img alt="AttributeStatement" src="https://img.shields.io/badge/AttributeStatement_--_the_user's_details_(claims)-dc2626?style=for-the-badge"></picture>
 
 ```xml
     <AttributeStatement>
@@ -393,7 +393,7 @@ sequenceDiagram
 
 > Extra facts about the user, called claims. Here: tenant ID, user object ID, display name, identity provider, how they signed in, and username. Your app reads these to create the session or user profile. You can add more (groups, roles, first and last name) in Entra under *Attributes & Claims*.
 
-![AuthnStatement](https://img.shields.io/badge/AuthnStatement_--_how_and_when_they_logged_in-16a34a?style=for-the-badge)
+<picture><img alt="AuthnStatement" src="https://img.shields.io/badge/AuthnStatement_--_how_and_when_they_logged_in-16a34a?style=for-the-badge"></picture>
 
 ```xml
     <AuthnStatement AuthnInstant="2026-11-12T10:00:16Z" SessionIndex="_x9y8z7">
@@ -405,7 +405,7 @@ sequenceDiagram
 
 > `AuthnInstant` is the exact time the user signed in. `AuthnContext` says the method was a **password**. `SessionIndex` identifies this login session, which is useful for single logout.
 
-![Assertion closing](https://img.shields.io/badge/Assertion_(closing)-ea580c?style=for-the-badge)
+<picture><img alt="Assertion closing" src="https://img.shields.io/badge/Assertion_(closing)-ea580c?style=for-the-badge"></picture>
 
 ```xml
   </Assertion>
@@ -413,7 +413,7 @@ sequenceDiagram
 
 > End of the assertion.
 
-![Response envelope closing](https://img.shields.io/badge/Response_envelope_(closing)-2563eb?style=for-the-badge)
+<picture><img alt="Response envelope closing" src="https://img.shields.io/badge/Response_envelope_(closing)-2563eb?style=for-the-badge"></picture>
 
 ```xml
 </samlp:Response>
