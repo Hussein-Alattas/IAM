@@ -44,6 +44,7 @@
     - [5. Check the SAML request (AuthnRequest)](#5-check-the-saml-request-authnrequest)
     - [6. Check the SAML response](#6-check-the-saml-response)
     - [7. Common errors and fixes](#7-common-errors-and-fixes)
+    - [8. Real case: SSO broke after a certificate rollover](#8-real-case-sso-broke-after-a-certificate-rollover)
 12. [References and Useful Resources](#references-and-useful-resources)
 
 ---
@@ -573,6 +574,9 @@ SAML signing certificates in Microsoft Entra ID are valid for **3 years** by def
 3. **Activate** the new certificate in Entra and click *Save*.
 4. **Test** sign-in right away (SP-initiated, and IdP-initiated if your app supports it).
 5. **Remove** the old certificate once everything works.
+
+> [!TIP]
+> See a real rollover that went wrong, and how it was fixed: [Troubleshooting section 8](#8-real-case-sso-broke-after-a-certificate-rollover).
  
 ---
  
@@ -676,6 +680,24 @@ There are only four places.
 | **Entra sign-in logs** | Find the failed attempt by user and app. Read the error code and failure reason. |
 | **Your decode script** | Read a captured SAML message offline. |
 | **Vendor / app logs** | The app often says exactly which validation failed. |
+
+#### How to capture a sign-in with SAML-tracer
+
+SAML-tracer is a free browser extension that shows the SAML messages passing through your browser. Use it for any SAML problem: without it, you can't see what the app and Entra actually sent.
+
+1. **Install it.** Add **SAML-tracer** from the Chrome Web Store (also works in Edge) or from Firefox Add-ons.
+2. **Prepare a clean browser.** Close other tabs. The tracer records *everything* the browser sends, not only SAML.
+3. **Open the tracer.** Click the SAML-tracer icon in the toolbar. It opens in its own window. Keep that window open.
+4. **Clear old traffic.** Click **Clear** so you only capture this test.
+5. **Reproduce the problem.** In the browser, open the app's sign-on URL and sign in until you see the error.
+6. **Find the SAML lines.** SAML messages are marked with an orange **SAML** label:
+   - the **GET** to `login.microsoftonline.com/.../saml2` carries the **AuthnRequest** (app → Entra)
+   - the **POST** to the app's ACS URL carries the **SAML Response** (Entra → app)
+7. **Read them.** Click a line, then open the **SAML** tab at the bottom to see the decoded XML.
+8. **Export (optional).** Click **Export** to save the capture as a file, for example to share with a vendor.
+
+> [!WARNING]
+> An export can contain sign-in tokens and cookies from **every** site the browser talked to during the capture. Before sharing one, remove everything except the SAML lines, and never commit an export to a public repo.
  
 ---
  
@@ -871,6 +893,139 @@ Click an error to see the cause and the fix.
 - **Fix:** Use object IDs in the app, or change the group claim.
 
 </details>
+
+
+---
+
+### 8. Real case: SSO broke after a certificate rollover
+
+> [!NOTE]
+> I broke this on purpose to practise troubleshooting. These are the real steps I used to scope the problem, narrow it down, and prove the cause. User names and tenant IDs are replaced with placeholders.
+
+**What happened:** I followed the [rollover steps](#rollover-steps-before-expiry) and activated a new signing certificate in Entra. On the next sign-in, the user signed in to Microsoft without any problem, then the app showed only this:
+
+```text
+Error.
+An error occurred while processing your request.
+```
+
+There was no AADSTS code and no clue in the message. Here is how I found the cause.
+
+All captures below were taken with SAML-tracer (see [How to capture a sign-in with SAML-tracer](#how-to-capture-a-sign-in-with-saml-tracer)).
+
+```mermaid
+flowchart LR
+    S["App error<br/>after sign-in"] --> Z["1. Scope<br/>Which zone?"]
+    Z --> R["2. Narrow<br/>Check the response"]
+    R --> U["3. One user<br/>or everyone?"]
+    U --> W["4. What<br/>changed?"]
+    W --> P["5. Prove it<br/>Compare thumbprints"]
+    P --> F["Root cause<br/>+ fix"]
+    classDef step fill:#1F6FE0,color:#fff,stroke:#1F6FE0
+    classDef done fill:#1E8E5A,color:#fff,stroke:#1E8E5A
+    class Z,R,U,W,P step
+    class F done
+```
+
+#### Step 1: Scope it. Where did it break?
+
+| Question | Answer | What it rules out |
+|---|---|---|
+| Did the Microsoft sign-in page appear? | Yes | ![A](https://img.shields.io/badge/Zone_A-2563eb?style=flat-square) The request was accepted |
+| Did Entra show an AADSTS error? | No | ![B](https://img.shields.io/badge/Zone_B-7c3aed?style=flat-square) Entra signed the user in |
+| Did the response reach the app? | Yes, SAML-tracer shows a POST to the app's ACS URL | ![C](https://img.shields.io/badge/Zone_C-ca8a04?style=flat-square) Nothing was lost on the way |
+| Who showed the error? | The app | ➡️ ![D](https://img.shields.io/badge/Zone_D-dc2626?style=flat-square) **The app rejected the response** |
+
+In 4 questions, the problem went from "SSO is broken" to "the app doesn't accept what Entra sent".
+
+#### Step 2: Narrow it. Check the response field by field
+
+I opened the POST to the ACS URL in SAML-tracer and checked the response against the request:
+
+| Check | Found | OK? |
+|---|---|---|
+| Status | `urn:oasis:names:tc:SAML:2.0:status:Success` | ✅ |
+| InResponseTo | Same as the AuthnRequest `ID` | ✅ |
+| Destination / Recipient | Same as the ACS URL in the request | ✅ |
+| Audience | Same as the app's Entity ID | ✅ |
+| NotBefore / NotOnOrAfter | Response arrived inside the window | ✅ |
+| NameID | Present, in `emailAddress` format | ✅ |
+| **Signature** | Signed. But does the app trust this certificate? | ❓ |
+
+Everything I could read was correct. The only thing left was the one check the app does on its own: **verifying the signature**.
+
+#### Step 3: One user or everyone?
+
+I signed in with a second test user and got the same error. So it wasn't the user's account or claims. It was the **configuration**.
+
+#### Step 4: What changed?
+
+SSO worked before. The only change was the **new signing certificate**. That matched the open question from Step 2.
+
+#### Step 5: Prove it. Compare the certificates
+
+**Find the certificate in the response.** Entra puts the public certificate it signed with inside the signature:
+
+```text
+Assertion
+ └─ Signature
+     └─ KeyInfo
+         └─ X509Data
+             └─ X509Certificate   ← this long text is the certificate
+```
+
+```xml
+<KeyInfo>
+  <X509Data>
+    <X509Certificate>MIIC8DCCAdigAwIBAgIQLKkb2Gh...Ni30y+001L</X509Certificate>
+  </X509Data>
+</KeyInfo>
+```
+
+**Get its thumbprint.** A thumbprint is a certificate's unique ID, and it's the easiest way to compare certificates:
+
+1. Copy the `X509Certificate` text into a file called `response-cert.cer`, between these two lines:
+   ```text
+   -----BEGIN CERTIFICATE-----
+   MIIC8DCCAdigAwIBAgIQLKkb2Gh...Ni30y+001L
+   -----END CERTIFICATE-----
+   ```
+2. Read the thumbprint:
+   - **macOS:** select the file in Finder, press **Space**, open **Details**, and find **SHA-1** under **Fingerprints**.
+   - **Windows:** double-click the file, open the **Details** tab, and find **Thumbprint**.
+   - **Terminal:** `openssl x509 -in response-cert.cer -noout -fingerprint -sha1`
+
+**Compare all three:**
+
+| Certificate | Created | Thumbprint (SHA-1) | |
+|---|---|---|---|
+| In the SAML response (what Entra signed with) | 8 Dec 2026 | `6579BFC4…BA82F3` | |
+| Active in Entra (SAML Certificates) | 8 Dec 2026 | `6579BFC4…BA82F3` | ✅ match |
+| Uploaded to the app | **6 Dec 2026** | `26999FBF…F0B55C` | ❌ **old certificate** |
+
+**Root cause:** Entra signed with the new certificate, but the app still had the old one, so it couldn't verify the signature. The two downloads from Entra had almost the same file name (`..._4.cer` and `..._5.cer`), and I had uploaded the old one.
+
+> [!IMPORTANT]
+> The SAML Toolkit had **two configurations**, each with its own certificate. Only the one that Entra's **Reply URL** points to is used for sign-in. Always update the configuration your ACS URL ends with.
+
+#### The fix
+
+1. In Entra, download **Certificate (Raw)** from the certificate marked **Active**.
+2. Check the file before uploading it: the thumbprint and date must match the active certificate.
+3. Upload it to the app's configuration that the Reply URL points to.
+4. Test in a new private window. ✅ Sign-in worked.
+5. Delete the old certificate in Entra once everything works.
+
+#### Lessons
+
+| Lesson | Why it matters |
+|---|---|
+| **Scope first: find the zone** | 4 quick questions cut the problem down to one place |
+| **Read the response, don't guess** | Proved Entra's side was right before touching anything |
+| **Test a second user** | Separates user problems from configuration problems |
+| **Ask what changed** | The last change is usually the cause |
+| **Compare thumbprints, not file names** | File names lie. Thumbprints don't |
+| **Keep a way back** | Making the old certificate active again in Entra restores sign-in in seconds while you fix the app |
 
 
 ## References and Useful Resources
