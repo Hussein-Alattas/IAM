@@ -39,6 +39,7 @@
 11. [Troubleshooting SAML Request, Response, and SSO](#troubleshooting-saml-request-response-and-sso)
     - [1. Ask one question first: where did it break?](#1-ask-one-question-first-where-did-it-break)
     - [2. Toolbox](#2-toolbox)
+        - [How to capture a sign-in with SAML-tracer](#how-to-capture-a-sign-in-with-saml-tracer)
     - [3. The 8-question checklist (use in this order)](#3-the-8-question-checklist-use-in-this-order)
     - [4. Troubleshooting flow](#4-troubleshooting-flow)
     - [5. Check the SAML request (AuthnRequest)](#5-check-the-saml-request-authnrequest)
